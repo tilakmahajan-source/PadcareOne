@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PadCareOne O2C Process Studio v9 (AS-IS &amp; AS-IS+TO-BE)</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --text: #0f172a;
+    --text-soft: #475569;
+    --text-muted: #64748b;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --hubspot: #ff7a59;
+    --zoho: #7c3aed;
+    --sheet: #059669;
+    --pain: #dc2626;
+    --shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 14px 30px rgba(15, 23, 42, 0.16);
+  }
+  body.dark {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --text: #f8fafc;
+    --text-soft: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --border-soft: #1e293b;
+    --shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 14px 30px rgba(0, 0, 0, 0.55);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  #app { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 600px; overflow: hidden; }
+
+  #error-banner {
+    display: none; background: #991b1b; color: #fff; padding: 6px 12px;
+    font-size: 12px; font-weight: 700; align-items: center; justify-content: space-between;
+    gap: 10px; z-index: 9999; flex-shrink: 0;
+  }
+  #error-banner.show { display: flex; }
+
+  /* Compact Wizard Top Bar (~44px) */
+  .topbar {
+    min-height: 44px; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 6px; padding: 4px 10px;
+    background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand-badge {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: linear-gradient(135deg, #0f172a, #2563eb);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 11px;
+  }
+  .brand-title { font-size: 13px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+  .brand-sub { font-size: 10px; color: var(--text-muted); line-height: 1.1; }
+
+  .seg-group { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg-btn { border: none; background: transparent; color: var(--text-soft); padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .seg-btn.active { background: var(--primary); color: #fff; }
+
+  .toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-connect-on { background: #d97706; border-color: #d97706; color: #fff; }
+
+  .save-pill { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; border: 1px solid #86efac; cursor: pointer; }
+  body.dark .save-pill { background: #052e16; color: #86efac; border-color: #166534; }
+  .save-pill.mem { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+
+  /* Sub-Tab Bar */
+  .subbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 4px 10px; background: var(--surface-2);
+    border-bottom: 1px solid var(--border-soft); flex-shrink: 0;
+  }
+  .subtabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .subtab { border: 1px solid var(--border); background: var(--surface); color: var(--text-soft); padding: 3px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .subtab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  body.dark .subtab.active { background: #3b82f6; border-color: #3b82f6; }
+
+  /* Collapsible Configure Wizard Strip */
+  .wizard-strip {
+    display: none; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 10px; background: var(--surface);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .wizard-strip.open { display: flex; }
+  .cluster-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .cluster-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+    border-radius: 999px; font-size: 10.5px; font-weight: 700;
+    border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer;
+  }
+  .cluster-pill.active { color: #fff; border-color: transparent; }
+  .cluster-pill .only-btn {
+    font-size: 8.5px; text-transform: uppercase; padding: 1px 5px;
+    border-radius: 999px; background: rgba(15, 23, 42, 0.14); color: inherit;
+    border: none; cursor: pointer; font-weight: 800;
+  }
+  .cluster-pill.active .only-btn { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+  .search-input, .tool-select, .field-input, .field-textarea, .field-select {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 7px; padding: 3px 8px; font-size: 11px; font-family: inherit;
+  }
+  .sync-label { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--text-soft); cursor: pointer; }
+
+  /* Active Filter Banner */
+  .filter-banner {
+    display: none; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 4px 10px; background: #eff6ff; border-bottom: 1px solid #bfdbfe;
+    font-size: 11px; color: #1e3a8a; flex-shrink: 0;
+  }
+  body.dark .filter-banner { background: #172554; border-color: #1d4ed8; color: #dbeafe; }
+  .filter-banner.show { display: flex; }
+  .chip-tag {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    font-size: 10.5px; font-weight: 700; color: var(--text); cursor: pointer;
+  }
+
+  /* Workspace + Inspector */
+  .workspace { flex: 1; display: flex; min-height: 0; overflow: hidden; position: relative; }
+  .view-pane { flex: 1; display: none; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .view-pane.active { display: flex; }
+
+  /* Mindmap Canvas */
+  .canvas-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 5px 10px; background: var(--surface-2);
+    border-bottom: 1px solid var(--border-soft); font-size: 11px; flex-shrink: 0;
+  }
+  .mm-viewport {
+    flex: 1; position: relative; overflow: auto;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .mm-stage { position: relative; transform-origin: 0 0; }
+  .mm-node {
+    position: absolute; border-radius: 10px; background: var(--surface);
+    border: 2px solid var(--border); box-shadow: var(--shadow); padding: 7px 9px;
+    cursor: grab; user-select: none;
+  }
+  .mm-node:active { cursor: grabbing; }
+  .mm-node.selected { outline: 3px solid #2563eb; outline-offset: 1px; }
+  .mm-node.dimmed { opacity: 0.22; }
+  .mm-title { font-size: 11.5px; font-weight: 800; line-height: 1.25; }
+  .mm-sub { font-size: 9.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.25; }
+  .mm-meta { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .badge { font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .badge-owner { background: #e0e7ff; color: #3730a3; }
+  .badge-hubspot { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+  .badge-zoho { background: #ede9fe; color: #5b21b6; }
+  .badge-sheet { background: #d1fae5; color: #065f46; }
+  .badge-pp { background: #fee2e2; color: #991b1b; }
+  .badge-3pl { background: #e0f2fe; color: #075985; }
+  .badge-waste { background: #f0fdf4; color: #166534; border: 1px solid #86efac; }
+  .mm-toggle {
+    position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px; border-radius: 999px; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 11px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Breakdown Grid */
+  .scroll-pane { flex: 1; overflow: auto; padding: 12px 14px; }
+  .cluster-section { margin-bottom: 16px; }
+  .cluster-heading { font-size: 12.5px; font-weight: 800; margin: 0 0 8px; display: flex; align-items: center; gap: 7px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+  .area-card {
+    background: var(--surface); border: 1px solid var(--border); border-left-width: 4px;
+    border-radius: 10px; padding: 10px 12px; box-shadow: var(--shadow); cursor: pointer;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .area-card.selected { outline: 2px solid var(--primary); }
+  .area-card h4 { margin: 0; font-size: 12.5px; font-weight: 800; }
+  .area-card p { margin: 0; font-size: 11px; color: var(--text-soft); line-height: 1.38; }
+
+  /* BPMN 2.0 Swimlane Stepper & Canvas */
+  .wf-subbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 12px; background: var(--surface);
+    border-bottom: 1px solid var(--border-soft); flex-shrink: 0;
+  }
+  .wf-stepper { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .wf-note-banner {
+    margin: 10px 14px 0; padding: 8px 12px; border-radius: 9px;
+    background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46;
+    font-size: 11px; font-weight: 600;
+  }
+  body.dark .wf-note-banner { background: #064e3b; border-color: #10b981; color: #d1fae5; }
+
+  .bpmn-wrap {
+    position: relative; margin: 10px 14px; border: 1px solid var(--border);
+    border-radius: 11px; background: var(--surface); overflow: auto; box-shadow: var(--shadow);
+  }
+  .bpmn-canvas { position: relative; min-height: 430px; }
+  .bpmn-pool { position: relative; border-bottom: 2px solid #334155; display: flex; }
+  .bpmn-pool:last-of-type { border-bottom: none; }
+  .pool-header {
+    width: 46px; flex-shrink: 0; background: #0f172a; color: #fff;
+    display: flex; align-items: center; justify-content: center; border-right: 1px solid #334155;
+  }
+  .pool-header span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10.5px; font-weight: 800; padding: 8px 4px; text-align: center; }
+  .pool-lanes { flex: 1; display: flex; flex-direction: column; position: relative; }
+  .bpmn-lane { position: relative; border-bottom: 1px dashed var(--border); display: flex; }
+  .bpmn-lane:last-child { border-bottom: none; }
+  .lane-header {
+    width: 148px; flex-shrink: 0; background: var(--surface-2);
+    border-right: 1px solid var(--border); padding: 8px; font-size: 10.5px;
+    font-weight: 800; color: var(--text-soft); display: flex; align-items: center;
+  }
+  .lane-body { flex: 1; position: relative; }
+  .lane-resize { position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; cursor: ns-resize; z-index: 15; }
+  .lane-resize:hover { background: rgba(37, 99, 235, 0.35); }
+
+  .bpmn-node {
+    position: absolute; border-radius: 10px; background: var(--surface);
+    border: 2px solid #334155; padding: 6px 8px; font-size: 10.5px;
+    box-shadow: var(--shadow); cursor: grab; z-index: 12; user-select: none;
+  }
+  .bpmn-node:active { cursor: grabbing; }
+  .bpmn-node.selected { outline: 3px solid #2563eb; outline-offset: 1px; z-index: 20; }
+  .bpmn-node.connect-src { outline: 3px dashed #d97706; outline-offset: 2px; }
+  .bpmn-node.kind-event { border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+  .bpmn-node.kind-gateway { background: #fffbeb; border-color: #d97706; color: #78350f; }
+  .bpmn-node.kind-data { background: #ecfdf5; border-color: #059669; border-style: dashed; color: #064e3b; }
+  .bpmn-node.kind-pain { background: #fef2f2; border-color: #dc2626; color: #7f1d1d; }
+  .bpmn-node.kind-hubspot { background: #fff7ed; border-color: #ff7a59; color: #9a3412; }
+  .bpmn-node.kind-zoho { background: #f5f3ff; border-color: #7c3aed; color: #4c1d95; }
+  body.dark .bpmn-node.kind-gateway { background: #451a03; color: #fef3c7; }
+  body.dark .bpmn-node.kind-data { background: #064e3b; color: #d1fae5; }
+  body.dark .bpmn-node.kind-pain { background: #450a0a; color: #fee2e2; }
+  body.dark .bpmn-node.kind-hubspot { background: #431407; color: #ffedd5; }
+  body.dark .bpmn-node.kind-zoho { background: #2e1065; color: #ede9fe; }
+
+  .bpmn-svg { position: absolute; inset: 0; pointer-events: none; z-index: 11; overflow: visible; }
+  .edge-pill {
+    position: absolute; transform: translate(-50%, -50%); background: var(--surface);
+    border: 1.5px solid var(--border); border-radius: 999px; padding: 1px 7px;
+    font-size: 9px; font-weight: 800; color: var(--text); z-index: 16; cursor: pointer;
+    white-space: nowrap; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+
+  /* Tables & Matrix */
+  .table-card { margin: 10px 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; overflow: auto; box-shadow: var(--shadow); }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th, td { border-bottom: 1px solid var(--border-soft); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 800; font-size: 10.5px; color: var(--text-soft); position: sticky; top: 0; }
+  td[contenteditable="true"]:focus { outline: 2px solid var(--primary); background: #eff6ff; }
+  body.dark td[contenteditable="true"]:focus { background: #1e293b; }
+
+  /* Right Inspector Drawer */
+  .inspector {
+    width: 320px; max-width: 92vw; background: var(--surface);
+    border-left: 1px solid var(--border); display: none; flex-direction: column; z-index: 25;
+  }
+  .inspector.open { display: flex; }
+  .inspector-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 12px; }
+  .inspector-body { flex: 1; overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .field-group { display: flex; flex-direction: column; gap: 3px; }
+  .field-label { font-size: 10px; font-weight: 800; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.03em; }
+  .field-textarea { min-height: 58px; resize: vertical; }
+
+  /* Modals & Toast */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; z-index: 900; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: 660px; max-width: 100%; max-height: 86vh; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); font-weight: 800; font-size: 13px; }
+  .modal-body { padding: 12px 14px; overflow: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--border); background: var(--surface-2); }
+  .toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(16px); opacity: 0; background: #0f172a; color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 11.5px; font-weight: 700; z-index: 9999; pointer-events: none; transition: all 0.2s ease; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="error-banner">
+  <span id="error-text">Runtime error caught.</span>
+  <button class="btn" onclick="document.getElementById('error-banner').classList.remove('show')">Dismiss</button>
+</div>
+
+<div id="app">
+  <!-- 1. COMPACT WIZARD TOP BAR (~44px) -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">P9</div>
+      <div>
+        <div class="brand-title">PadCareOne O2C Process Studio v9</div>
+        <div class="brand-sub">V3.1 · Direct HubSpot → PadCareOne · 3PL &amp; Fleet · Pashan → Chakan · Cycle Billing</div>
+      </div>
+    </div>
+
+    <div class="seg-group" role="tablist">
+      <button class="seg-btn active" id="sec-asis" onclick="window._app.setSection('asis')">AS-IS (Current State)</button>
+      <button class="seg-btn" id="sec-tobe" onclick="window._app.setSection('tobe')">AS-IS + TO-BE (Transformation)</button>
+    </div>
+
+    <div class="toolbar-actions">
+      <input class="search-input" id="global-search" type="search" placeholder="Search PP-20, Chakan, HubSpot..." oninput="window._app.setSearch(this.value)">
+      <span class="save-pill" id="save-pill" onclick="window._app.openStorageInfo()" title="Storage diagnostics">Saved · v9</span>
+      <button class="btn" id="btn-undo" onclick="window._app.undo()">Undo</button>
+      <button class="btn" id="btn-redo" onclick="window._app.redo()">Redo</button>
+      <button class="btn" onclick="window._app.openSnapshots()">Snapshots</button>
+      <button class="btn" onclick="window._app.openExport()">Export / Import</button>
+      <button class="btn" onclick="window._app.toggleDark()">Theme</button>
+      <button class="btn" onclick="window._app.toggleInspector()">Inspector</button>
+    </div>
+  </header>
+
+  <!-- 2. SUB-TABS & CONFIGURE TOGGLE -->
+  <div class="subbar">
+    <div class="subtabs" id="subtabs-asis">
+      <button class="subtab active" data-tab="mm" onclick="window._app.setTab('mm')">Interactive Mindmap</button>
+      <button class="subtab" data-tab="bd" onclick="window._app.setTab('bd')">Process Breakdown (13 Areas)</button>
+      <button class="subtab" data-tab="wf" onclick="window._app.setTab('wf')">Current Workflows (BPMN 2.0)</button>
+    </div>
+    <div class="subtabs" id="subtabs-tobe" style="display:none;">
+      <button class="subtab active" data-tab="mm" onclick="window._app.setTab('mm')">Master Mindmap</button>
+      <button class="subtab" data-tab="dd" onclick="window._app.setTab('dd')">Workflow Deep-Dive</button>
+      <button class="subtab" data-tab="mx" onclick="window._app.setTab('mx')">AS-IS vs TO-BE Matrix</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+      <span id="filter-count" style="color:var(--text-muted);font-weight:700;">All clusters</span>
+      <button class="btn" id="btn-configure" onclick="window._app.toggleConfigure()">Configure Filters</button>
+      <button class="btn" onclick="window._app.resetDefault()">Reset</button>
+    </div>
+  </div>
+
+  <!-- 3. COLLAPSIBLE CONFIGURE WIZARD STRIP -->
+  <div class="wizard-strip" id="wizard-strip">
+    <div class="cluster-pills" id="cluster-pills"></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <select class="tool-select" id="owner-filter" onchange="window._app.setOwnerFilter(this.value)" title="Filter by Stakeholder / Owner">
+        <option value="">All Stakeholders</option>
+        <option value="Sales Rep / KAM">Sales Rep / KAM</option>
+        <option value="Sales Manager">Sales Manager</option>
+        <option value="Onboarding / PadCareOne">Onboarding / PadCareOne</option>
+        <option value="Warehouse / 3PL">Warehouse / 3PL</option>
+        <option value="Ops Supervisor">Ops Supervisor</option>
+        <option value="Ops Manager">Ops Manager</option>
+        <option value="Field Technician">Field Technician</option>
+        <option value="Pashan Warehouse">Pashan Warehouse</option>
+        <option value="Chakan Plant Ops">Chakan Plant Ops</option>
+        <option value="Renewals / KAM">Renewals / KAM</option>
+        <option value="Support Agent">Support Agent</option>
+        <option value="Finance / Zoho">Finance / Zoho</option>
+      </select>
+      <label class="sync-label">
+        <input type="checkbox" id="sync-clusters-chk" onchange="window._app.toggleSyncClusters(this.checked)">
+        <span>Sync across tabs</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 4. ACTIVE FILTER BANNER -->
+  <div class="filter-banner" id="filter-banner">
+    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;" id="filter-chips"></div>
+    <button class="btn" style="padding:2px 8px;font-size:10.5px;" onclick="window._app.showAllClusters()">Show All Clusters</button>
+  </div>
+
+  <!-- 5. WORKSPACE -->
+  <div class="workspace">
+    <!-- Mindmap Pane -->
+    <section class="view-pane active" id="pane-mm">
+      <div class="canvas-toolbar">
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <button class="btn" onclick="window._app.expandAllMm()">Expand All</button>
+          <button class="btn" onclick="window._app.collapseMm()">Collapse</button>
+          <button class="btn" onclick="window._app.autoLayoutMm()">Auto-Layout</button>
+          <button class="btn" onclick="window._app.addMmChild()">+ Add Child</button>
+          <button class="btn" onclick="window._app.zoomMm(-0.1)">-</button>
+          <span id="mm-zoom-lbl" style="font-weight:700;min-width:38px;text-align:center;">100%</span>
+          <button class="btn" onclick="window._app.zoomMm(0.1)">+</button>
+          <button class="btn" onclick="window._app.fitMm()">Fit</button>
+        </div>
+        <div style="color:var(--text-muted);">Drag nodes to save custom layout · Double-click title to rename</div>
+      </div>
+      <div class="mm-viewport" id="mm-viewport">
+        <div class="mm-stage" id="mm-stage">
+          <svg id="mm-svg" style="position:absolute;inset:0;overflow:visible;pointer-events:none;"></svg>
+          <div id="mm-nodes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Process Breakdown (13 Areas) -->
+    <section class="view-pane" id="pane-bd">
+      <div class="scroll-pane" id="bd-content"></div>
+    </section>
+
+    <!-- Current Workflows (BPMN 2.0 Swimlanes + Stepper + 12-Row Tracker) -->
+    <section class="view-pane" id="pane-wf">
+      <div class="wf-subbar">
+        <div class="wf-stepper">
+          <button class="btn" id="wf-prev" onclick="window._app.stepWf(-1)">&lt; Prev</button>
+          <select class="tool-select" id="wf-select" onchange="window._app.selectWf(this.value)"></select>
+          <button class="btn" id="wf-next" onclick="window._app.stepWf(1)">Next &gt;</button>
+          <span id="wf-step-lbl" style="font-size:11px;color:var(--text-muted);font-weight:700;"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <select class="tool-select" id="spacing-select" onchange="window._app.setSpacing(this.value)">
+            <option value="spacious">Spacious (Default)</option>
+            <option value="balanced">Balanced</option>
+            <option value="compact">Compact</option>
+          </select>
+          <button class="btn" id="btn-connect" onclick="window._app.toggleConnectMode()">Connect Mode</button>
+          <button class="btn" onclick="window._app.addBpmnNode()">+ Add Step</button>
+          <button class="btn" onclick="window._app.autoLayoutBpmn()">Auto-Layout</button>
+          <button class="btn" onclick="window._app.exportSvg()">Export SVG</button>
+        </div>
+      </div>
+      <div class="scroll-pane" style="padding:0;">
+        <div class="wf-note-banner">
+          <strong>V3.1 Operating Rules:</strong> Leads flow directly <strong>HubSpot → PadCareOne</strong>. Finished Goods ship via <strong>3rd Party Delivery Provider</strong>; field visits use <strong>company-owned or reimbursed personal vehicles</strong>. <strong>WF-03A</strong> has NO Service Calendar/Route/PJP dependency. Waste flows <strong>Sites → Pashan Warehouse → Chakan Treatment Site</strong>.
+        </div>
+        <div class="bpmn-wrap" id="bpmn-wrap">
+          <div class="bpmn-canvas" id="bpmn-canvas"></div>
+        </div>
+        <div class="table-card">
+          <div style="padding:8px 12px;font-weight:800;font-size:12px;border-bottom:1px solid var(--border-soft);display:flex;justify-content:space-between;align-items:center;">
+            <span>Google Forms &amp; Sheets [TBD] Tracker Index (12 Inline-Editable Rows · 9 Stakeholder Sheets)</span>
+            <span style="font-size:10.5px;color:var(--text-muted);">Edits auto-save</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:62px;">ID</th>
+                <th style="width:140px;">Stakeholder Sheet</th>
+                <th style="width:175px;">Process Area</th>
+                <th style="width:135px;">Owner</th>
+                <th style="width:175px;">Google Form</th>
+                <th style="width:175px;">Google Sheet [TBD]</th>
+                <th>Notes / Status</th>
+              </tr>
+            </thead>
+            <tbody id="tracker-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TO-BE Deep-Dive -->
+    <section class="view-pane" id="pane-dd">
+      <div class="wf-subbar">
+        <div class="wf-stepper">
+          <button class="btn" onclick="window._app.stepDd(-1)">&lt; Prev</button>
+          <select class="tool-select" id="dd-select" onchange="window._app.selectDd(this.value)"></select>
+          <button class="btn" onclick="window._app.stepDd(1)">Next &gt;</button>
+        </div>
+        <button class="btn" onclick="window._app.exportSvg()">Export SVG</button>
+      </div>
+      <div class="scroll-pane" id="dd-content"></div>
+    </section>
+
+    <!-- AS-IS vs TO-BE Matrix -->
+    <section class="view-pane" id="pane-mx">
+      <div class="scroll-pane">
+        <div class="table-card" style="margin:0;">
+          <div style="padding:8px 12px;font-weight:800;font-size:12px;border-bottom:1px solid var(--border-soft);">
+            Inline-Editable AS-IS vs TO-BE Transformation Matrix (V3.1)
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:160px;">Process Area</th>
+                <th style="width:140px;">Owner</th>
+                <th>AS-IS (Current State V3.1)</th>
+                <th>TO-BE (PadCareOne + Zoho)</th>
+                <th style="width:85px;">Phase</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Right Inspector Drawer -->
+    <aside class="inspector open" id="inspector">
+      <div class="inspector-head">
+        <span id="inspector-title">Inspector</span>
+        <button class="btn" style="padding:1px 6px;" onclick="window._app.closeInspector()">×</button>
+      </div>
+      <div class="inspector-body" id="inspector-body"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span id="modal-title">Modal</span>
+      <button class="btn" style="padding:1px 6px;" onclick="window._app.closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "padcareone_o2c_studio_v9";
+  var PREV_KEYS = ["padcareone_o2c_studio_v8", "padcareone_o2c_studio_v7"];
+  var DB_NAME = "PadCareOneStudioDB";
+  var DB_STORE = "studio_state";
+
+  var memoryStore = {};
+  var storageOk = true;
+  var idbOk = false;
+  var idbInstance = null;
+
+  function showError(msg) {
+    var el = document.getElementById("error-banner");
+    var txt = document.getElementById("error-text");
+    if (txt) txt.textContent = "Error: " + msg;
+    if (el) el.classList.add("show");
+  }
+  window.addEventListener("error", function (e) { showError(e.message || "Unexpected runtime error"); });
+  window.addEventListener("unhandledrejection", function (e) { showError(String(e.reason || "Unhandled promise rejection")); });
+
+  function readLocal(key) {
+    try {
+      var v = window.localStorage.getItem(key);
+      if (v !== null) return v;
+    } catch (err) { storageOk = false; }
+    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+  }
+
+  function writeLocal(key, val) {
+    memoryStore[key] = val;
+    try { window.localStorage.setItem(key, val); storageOk = true; }
+    catch (err) { storageOk = false; }
+    try { window.name = "PADCARE_V9:" + val.slice(0, 1800000); } catch (err2) {}
+  }
+
+  function initIdb(callback) {
+    try {
+      if (!window.indexedDB) return callback(null);
+      var req = window.indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+      };
+      req.onsuccess = function () { idbInstance = req.result; idbOk = true; callback(idbInstance); };
+      req.onerror = function () { callback(null); };
+    } catch (err) { callback(null); }
+  }
+
+  function writeIdb(val) {
+    if (!idbInstance) return;
+    try {
+      var tx = idbInstance.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).put(val, STORAGE_KEY);
+    } catch (err) {}
+  }
+
+  function updateSavePill() {
+    var pill = document.getElementById("save-pill");
+    if (!pill) return;
+    if (storageOk) {
+      pill.textContent = idbOk ? "Saved · v9 (LS+IDB)" : "Saved · v9";
+      pill.classList.remove("mem");
+    } else {
+      pill.textContent = "Memory mode";
+      pill.classList.add("mem");
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function uid(p) { return (p || "id") + "_" + Math.random().toString(36).slice(2, 8); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 1800);
+  }
+
+  var OWNERS = [
+    "Sales Rep / KAM", "Sales Manager", "Onboarding / PadCareOne",
+    "Warehouse / 3PL", "Ops Supervisor", "Ops Manager",
+    "Field Technician", "Pashan Warehouse", "Chakan Plant Ops",
+    "Renewals / KAM", "Support Agent", "Finance / Zoho"
+  ];
+  var OWNER_COLORS = {
+    "Sales Rep / KAM": "#2563eb", "Sales Manager": "#4f46e5",
+    "Onboarding / PadCareOne": "#0ea5e9", "Warehouse / 3PL": "#0284c7",
+    "Ops Supervisor": "#059669", "Ops Manager": "#0d9488",
+    "Field Technician": "#16a34a", "Pashan Warehouse": "#15803d",
+    "Chakan Plant Ops": "#14532d", "Renewals / KAM": "#d97706",
+    "Support Agent": "#e11d48", "Finance / Zoho": "#7c3aed"
+  };
+
+  var ASIS_CLUSTERS = [
+    { id: "c1", label: "Leads & HubSpot → Customer", color: "#ff7a59" },
+    { id: "c2", label: "Orders, 3PL & Fleet", color: "#0284c7" },
+    { id: "c3", label: "WF-03A Install (No Cal/PJP)", color: "#059669" },
+    { id: "c4", label: "WF-03B Service, Waste & Billing", color: "#15803d" },
+    { id: "c5", label: "Renewals & Contracts", color: "#d97706" },
+    { id: "c6", label: "Complaints & Support", color: "#e11d48" },
+    { id: "c7", label: "Finance, Zoho & BI", color: "#7c3aed" }
+  ];
+
+  var TOBE_CLUSTERS = [
+    { id: "w1", label: "W1: HubSpot → Customer", color: "#4f46e5" },
+    { id: "w2", label: "W2: Orders, 3PL & Fleet", color: "#2563eb" },
+    { id: "w3", label: "W3: Inventory & Dispatch", color: "#0d9488" },
+    { id: "w4", label: "W4: Install, Waste & Billing", color: "#059669" },
+    { id: "w5a", label: "W5A: Renewals", color: "#d97706" },
+    { id: "w5b", label: "W5B: Complaints", color: "#e11d48" },
+    { id: "w6", label: "W6: Zoho Sync & BI", color: "#7c3aed" }
+  ];
+
+  var AREAS_13 = [
+    { id: "A-01", cluster: "c1", owner: "Sales Rep / KAM", name: "Lead Tracking (HubSpot)", tool: "HubSpot", pp: "PP-05 (legacy)", desc: "Leads are generated and tracked in HubSpot (orange #ff7a59). Webhook/stage mapping [TBD]. Legacy FRD noted manual Excel/email/whiteboard tracking." },
+    { id: "A-02", cluster: "c1", owner: "Onboarding / PadCareOne", name: "Direct Customer Creation", tool: "PadCareOne App", pp: "PP-20", desc: "Leads created directly from HubSpot into a Customer record in the internal PadCareOne app with KYC/GSTIN/duplicate checks." },
+    { id: "A-03", cluster: "c2", owner: "Sales Rep / KAM", name: "Quotations & Order Placement", tool: "Excel/Word + Form", pp: "PP-06", desc: "Order types: Rental (Bins) and Buyout (Vending Machines). Duplicate quote risk without central version control." },
+    { id: "A-04", cluster: "c2", owner: "Warehouse / 3PL", name: "3PL Finished Goods Delivery", tool: "3rd Party Delivery", pp: "", desc: "Finished Goods delivered from central warehouse to city warehouses or directly to client sites via a 3rd Party Delivery Provider." },
+    { id: "A-05", cluster: "c2", owner: "Field Technician", name: "Field Travel & Reimbursement", tool: "Own / Personal Veh.", pp: "", desc: "Installation and service travel uses mostly company-owned vehicles, or field technician's personal vehicle with PadCare reimbursement." },
+    { id: "A-06", cluster: "c2", owner: "Warehouse / 3PL", name: "Inventory & Procurement", tool: "Excel + Form→Sheet", pp: "PP-38", desc: "Bin/SFG stock tracking gaps (qty-only Excel). Reactive and planned POs for spares/consumables." },
+    { id: "A-07", cluster: "c3", owner: "Ops Supervisor", name: "Pre-T-1 Site Readiness Survey", tool: "Hardcopy + GForm", pp: "", desc: "NO Service Calendar/Route/PJP dependency in WF-03A. Field Supervisor visits site before T-1 -> fills offline/hardcopy survey -> returns to warehouse -> submits Pre-Install Survey Google Form [TBD]." },
+    { id: "A-08", cluster: "c3", owner: "Field Technician", name: "Install, Partial (2–3d) & Dual Forms", tool: "Paper + GForms", pp: "PP-15", desc: "Partial installation (2–3 days) for large sites/issues. Tech Installation Form -> Manager Streamlined Data Form -> mandatory Service Card & Invoice signatures -> Client Confirmation." },
+    { id: "A-09", cluster: "c4", owner: "Field Technician", name: "Recurring Service Cycle", tool: "Company/Reimb. Veh.", pp: "", desc: "Starts ONLY after WF-03A installation and client confirmation (e.g., weekly service cycle)." },
+    { id: "A-10", cluster: "c4", owner: "Pashan Warehouse", name: "Waste Reverse Logistics", tool: "Pashan → Chakan", pp: "", desc: "Sanitary pad waste collected from every site on daily route -> after last service taken to Pashan Warehouse (weighing & packing) -> Chakan Treatment Site (byproducts)." },
+    { id: "A-11", cluster: "c5", owner: "Renewals / KAM", name: "Renewals (1-Yr Contract)", tool: "Form→Sheet [TBD]", pp: "", desc: "Separate workflow: 1-year contract cycle with follow-up 1 month prior to quotation deadline." },
+    { id: "A-12", cluster: "c6", owner: "Support Agent", name: "Complaints & CSAT Ticketing", tool: "Form→Sheet [TBD]", pp: "", desc: "Separate workflow: multi-source intake (Sales, KAM, Onboarding, Install, Service) -> manual assign to Support Agent -> Google Form -> Sheet [TBD] (status & ratings)." },
+    { id: "A-13", cluster: "c7", owner: "Finance / Zoho", name: "Billing Matrix & Annual No-Dues", tool: "Zoho Books", pp: "PP-15", desc: "VM Buyout: immediate post-install invoice. Bin/VM Rental: invoice at last service per SO frequency. Modes: (a) Portal soft copy, (b) Ops hard copy. Annual No-Dues at year end." }
+  ];
+
+  function defaultMindmapAsIs() {
+    return {
+      id: "mm_root", title: "PadCare AS-IS O2C (V3.1)", sub: "Current State · Owner-Tagged", color: "#0f172a", owner: "Ops Manager", expanded: true,
+      children: [
+        { id: "mm_c1", cluster: "c1", title: "Leads & HubSpot → Customer", sub: "Direct Creation · PP-05/PP-20", color: "#ff7a59", owner: "Sales Rep / KAM", expanded: true, children: [
+          { id: "mm_a1", cluster: "c1", title: "Lead in HubSpot", sub: "Orange #ff7a59 · Stage [TBD]", owner: "Sales Rep / KAM", wf: "WF-01", tool: "HubSpot", pp: "PP-05", note: "Leads tracked in HubSpot (legacy FRD noted manual Excel/email/whiteboards)." },
+          { id: "mm_a2", cluster: "c1", title: "Direct Customer in PadCareOne", sub: "KYC, GSTIN, Duplicate Check", owner: "Onboarding / PadCareOne", wf: "WF-01", tool: "PadCareOne App", pp: "PP-20", note: "Direct creation from HubSpot lead into PadCareOne Customer Master." }
+        ]},
+        { id: "mm_c2", cluster: "c2", title: "Orders, 3PL & Fleet", sub: "Bins/Vending · 3PL · Own/Reimb.", color: "#0284c7", owner: "Warehouse / 3PL", expanded: true, children: [
+          { id: "mm_a3", cluster: "c2", title: "Orders: Rental (Bins) / Buyout (VM)", sub: "PP-06 · Quotes & PO", owner: "Sales Rep / KAM", wf: "WF-02", tool: "Excel / Form", pp: "PP-06", note: "Standardized order type drives downstream invoicing." },
+          { id: "mm_a4", cluster: "c2", title: "3PL Delivery (Finished Goods)", sub: "Central WH → City WH / Site", owner: "Warehouse / 3PL", wf: "WF-02", tool: "3rd Party Delivery", note: "Finished goods moved via 3rd Party Delivery Provider." },
+          { id: "mm_a5", cluster: "c2", title: "Inventory & Fleet Logs", sub: "PP-38 · Own/Personal Vehicle", owner: "Warehouse / 3PL", wf: "WF-04", tool: "Excel + GForm", pp: "PP-38", note: "Field travel: company vehicle or technician personal vehicle with PadCare reimbursement." }
+        ]},
+        { id: "mm_c3", cluster: "c3", title: "WF-03A Installation", sub: "NO Calendar/Route/PJP", color: "#059669", owner: "Ops Supervisor", expanded: true, children: [
+          { id: "mm_a6", cluster: "c3", title: "Pre-T-1 Hardcopy → GForm [TBD]", sub: "Visit → Paper → Warehouse Form", owner: "Ops Supervisor", wf: "WF-03A", tool: "Paper + Google Form", note: "Field Supervisor checks site before T-1, fills hardcopy first, then submits Google Form at warehouse." },
+          { id: "mm_a7", cluster: "c3", title: "Install / Partial (2–3 Days)", sub: "Large site or issue gateway", owner: "Field Technician", wf: "WF-03A", tool: "Company/Reimb. Veh.", note: "Supports multi-day partial installation (2–3 days)." },
+          { id: "mm_a8", cluster: "c3", title: "Dual Forms + VM Buyout Invoice", sub: "Tech Form → Mgr Form · Sigs", owner: "Field Technician", wf: "WF-03A", tool: "GForms + Service Card", pp: "PP-15", note: "Mandatory Service Card & Invoice sigs. VM Buyout invoices immediately post-install; Rentals defer to WF-03B." }
+        ]},
+        { id: "mm_c4", cluster: "c4", title: "WF-03B Service, Waste & Billing", sub: "Pashan WH → Chakan Site", color: "#15803d", owner: "Pashan Warehouse", expanded: true, children: [
+          { id: "mm_a9", cluster: "c4", title: "Waste Collection → Pashan WH", sub: "Weighing & Packing post-route", owner: "Pashan Warehouse", wf: "WF-03B", tool: "Route Vehicle", note: "Sanitary pad waste collected from all route sites; delivered to Pashan WH after last service." },
+          { id: "mm_a10", cluster: "c4", title: "Chakan Treatment → Byproducts", sub: "Recycled raw material", owner: "Chakan Plant Ops", wf: "WF-03B", tool: "Treatment Plant", note: "Packed waste dispatched to Chakan site for byproduct generation." },
+          { id: "mm_a11", cluster: "c4", title: "Rental Billing & No-Dues", sub: "Last svc per SO · Soft/Hard", owner: "Finance / Zoho", wf: "WF-03B", tool: "Zoho Books", note: "Portal soft copy or Ops hard copy; Annual No-Dues check at year end." }
+        ]},
+        { id: "mm_c5", cluster: "c5", title: "Renewals (Separate)", sub: "1-Yr · -1 Mo Follow-up", color: "#d97706", owner: "Renewals / KAM", expanded: true, children: [
+          { id: "mm_a12", cluster: "c5", title: "Renewal Quote & Expiry", sub: "Form→Sheet [TBD]", owner: "Renewals / KAM", wf: "WF-06", tool: "Google Form→Sheet", note: "Follow-up 1 month prior to quotation deadline and after 1 year." }
+        ]},
+        { id: "mm_c6", cluster: "c6", title: "Complaints (Separate)", sub: "Multi-source → Support Agent", color: "#e11d48", owner: "Support Agent", expanded: true, children: [
+          { id: "mm_a13", cluster: "c6", title: "Manual Assign → Form/Sheet [TBD]", sub: "Status & CSAT/Ratings", owner: "Support Agent", wf: "WF-07", tool: "Google Form→Sheet", note: "Intake from Sales, KAM, Onboarding, Install, Service." }
+        ]},
+        { id: "mm_c7", cluster: "c7", title: "Finance, Zoho & BI", sub: "Sync & Reconciliations", color: "#7c3aed", owner: "Finance / Zoho", expanded: true, children: [
+          { id: "mm_a14", cluster: "c7", title: "Zoho Books / Invoice Parity", sub: "Payments & MIS", owner: "Finance / Zoho", wf: "WF-05", tool: "Zoho Books", note: "Bi-directional REST API sync for invoices, payments, reconciliations." }
+        ]}
+      ]
+    };
+  }
+
+  function defaultMindmapToBe() {
+    return {
+      id: "tb_root", title: "PadCareOne Core Web App (TO-BE)", sub: "Target O2C + Zoho Sync", color: "#0f172a", owner: "Ops Manager", expanded: true,
+      children: [
+        { id: "tb_w1", cluster: "w1", title: "W1: HubSpot → Customer", sub: "Auto Webhook & GSTIN Check", color: "#4f46e5", owner: "Onboarding / PadCareOne", expanded: true, children: [
+          { id: "tb_w1_1", cluster: "w1", title: "Direct API Lead → Customer", sub: "PP-05 / PP-20 resolved", owner: "Onboarding / PadCareOne", wf: "W1" }
+        ]},
+        { id: "tb_w2", cluster: "w2", title: "W2: Orders, 3PL & Fleet", sub: "Rental Bins / Buyout VM", color: "#2563eb", owner: "Warehouse / 3PL", expanded: true, children: [
+          { id: "tb_w2_1", cluster: "w2", title: "3PL Tracking & Mileage Claim", sub: "PP-06 resolved", owner: "Warehouse / 3PL", wf: "W2" }
+        ]},
+        { id: "tb_w3", cluster: "w3", title: "W3: Inventory & Dispatch", sub: "Bin/SFG Level Tracking", color: "#0d9488", owner: "Warehouse / 3PL", expanded: true, children: [
+          { id: "tb_w3_1", cluster: "w3", title: "Auto-PR & Bin Reservations", sub: "PP-38 resolved", owner: "Warehouse / 3PL", wf: "W3" }
+        ]},
+        { id: "tb_w4", cluster: "w4", title: "W4: Install, Waste & Billing", sub: "Pashan → Chakan + Gates", color: "#059669", owner: "Ops Supervisor", expanded: true, children: [
+          { id: "tb_w4_1", cluster: "w4", title: "Mobile Survey, Partial & Proof", sub: "PP-15 resolved", owner: "Field Technician", wf: "W4" },
+          { id: "tb_w4_2", cluster: "w4", title: "Cycle Billing & Annual No-Dues", sub: "Portal / Ops Hard Copy", owner: "Finance / Zoho", wf: "W4" }
+        ]},
+        { id: "tb_w5a", cluster: "w5a", title: "W5A: Renewals", sub: "1-Yr & -1 Mo Alert", color: "#d97706", owner: "Renewals / KAM", expanded: true, children: [
+          { id: "tb_w5a_1", cluster: "w5a", title: "Automated Renewal Queue", sub: "Quote & approvals", owner: "Renewals / KAM", wf: "W5A" }
+        ]},
+        { id: "tb_w5b", cluster: "w5b", title: "W5B: Complaints", sub: "SLA & CSAT", color: "#e11d48", owner: "Support Agent", expanded: true, children: [
+          { id: "tb_w5b_1", cluster: "w5b", title: "Unified Ticket & Escalation", sub: "Auto-CSAT survey", owner: "Support Agent", wf: "W5B" }
+        ]},
+        { id: "tb_w6", cluster: "w6", title: "W6: Zoho Sync & BI", sub: "15m OAuth Sync", color: "#7c3aed", owner: "Finance / Zoho", expanded: true, children: [
+          { id: "tb_w6_1", cluster: "w6", title: "Live Role-Based KPIs", sub: "Reconciliations", owner: "Finance / Zoho", wf: "W6" }
+        ]}
+      ]
+    };
+  }
+
+  function defaultWorkflows() {
+    return [
+      {
+        wf: {
+          id: "WF-01", title: "WF-01: Direct HubSpot Lead → PadCareOne Customer", cluster: "c1",
+          pools: [
+            { id: "p1_hs", name: "HubSpot CRM", lanes: [
+              { id: "l1_rep", name: "Sales Rep / KAM", h: 176, nodes: [
+                { id: "n1_1", kind: "event", x: 26, y: 58, w: 60, h: 60, title: "Start", owner: "Sales Rep / KAM", sub: "Lead" },
+                { id: "n1_2", kind: "hubspot", x: 136, y: 46, w: 224, h: 86, title: "Track Lead in HubSpot", owner: "Sales Rep / KAM", tool: "HubSpot", pp: "PP-05", sub: "Orange #ff7a59 · Stage [TBD]" },
+                { id: "n1_3", kind: "gateway", x: 416, y: 46, w: 214, h: 86, title: "Qualified / Approved?", owner: "Sales Manager", tool: "HubSpot", sub: "Webhook/mapping [TBD]" }
+              ]}
+            ]},
+            { id: "p1_pc", name: "PadCareOne App", lanes: [
+              { id: "l1_onb", name: "Onboarding / PadCareOne", h: 186, nodes: [
+                { id: "n1_4", kind: "data", x: 684, y: 50, w: 228, h: 88, title: "Direct Customer Creation", owner: "Onboarding / PadCareOne", tool: "PadCareOne", pp: "PP-20", sub: "KYC, GSTIN & duplicate check" },
+                { id: "n1_5", kind: "event", x: 970, y: 62, w: 62, h: 62, title: "Active", owner: "Onboarding / PadCareOne", sub: "To WF-02" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "e1_1", from: "n1_1", to: "n1_2", label: "", kind: "seq" },
+          { id: "e1_2", from: "n1_2", to: "n1_3", label: "", kind: "seq" },
+          { id: "e1_3", from: "n1_3", to: "n1_4", label: "Direct Create", kind: "msg" },
+          { id: "e1_4", from: "n1_4", to: "n1_5", label: "Valid", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-02", title: "WF-02: Orders, 3PL Delivery & Fleet Travel", cluster: "c2",
+          pools: [
+            { id: "p2_com", name: "Commercial & Logistics", lanes: [
+              { id: "l2_sales", name: "Sales Rep / Mgr", h: 184, nodes: [
+                { id: "q2_1", kind: "task", x: 26, y: 48, w: 214, h: 86, title: "Quotation & Order", owner: "Sales Rep / KAM", tool: "Excel/Word", pp: "PP-06", sub: "Rental Bins / Buyout VM" },
+                { id: "q2_2", kind: "gateway", x: 298, y: 48, w: 204, h: 86, title: "Order Type?", owner: "Sales Manager", tool: "Approval", sub: "Bins vs Vending" }
+              ]},
+              { id: "l2_3pl", name: "Warehouse / 3PL Provider", h: 196, nodes: [
+                { id: "q2_3", kind: "task", x: 560, y: 52, w: 228, h: 88, title: "3PL Finished Goods Delivery", owner: "Warehouse / 3PL", tool: "3rd Party Delivery", sub: "Central WH → City WH / Site" }
+              ]},
+              { id: "l2_flt", name: "Field Travel (Own/Reimb.)", h: 184, nodes: [
+                { id: "q2_4", kind: "task", x: 848, y: 48, w: 228, h: 88, title: "Tech Travel Mode", owner: "Field Technician", tool: "Own / Personal Veh.", sub: "Company veh. or reimbursed" },
+                { id: "q2_5", kind: "event", x: 1134, y: 60, w: 62, h: 62, title: "Ready", owner: "Field Technician", sub: "To WF-03A" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "qe2_1", from: "q2_1", to: "q2_2", label: "", kind: "seq" },
+          { id: "qe2_2", from: "q2_2", to: "q2_3", label: "Rental / Buyout", kind: "seq" },
+          { id: "qe2_3", from: "q2_3", to: "q2_4", label: "Delivered", kind: "seq" },
+          { id: "qe2_4", from: "q2_4", to: "q2_5", label: "", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-03A", title: "WF-03A: Installation Part (No Cal/PJP · Survey → Dual Forms → VM Buyout Inv)", cluster: "c3",
+          pools: [
+            { id: "p3a_sup", name: "Field Supervisor (Pre-T-1)", lanes: [
+              { id: "l3a_sup", name: "Ops Supervisor", h: 196, nodes: [
+                { id: "a3_1", kind: "task", x: 26, y: 52, w: 214, h: 88, title: "1. Pre-T-1 Site Visit", owner: "Ops Supervisor", tool: "Site Check", sub: "No Cal/Route/PJP dep." },
+                { id: "a3_2", kind: "data", x: 298, y: 52, w: 214, h: 88, title: "2. Fill Hardcopy Survey", owner: "Ops Supervisor", tool: "Offline Paper Form", sub: "On site first" },
+                { id: "a3_3", kind: "data", x: 570, y: 52, w: 222, h: 88, title: "3. Pre-Install Google Form", owner: "Ops Supervisor", tool: "GForm→Sheet [TBD]", sub: "After return to WH" },
+                { id: "a3_7", kind: "data", x: 1384, y: 52, w: 224, h: 88, title: "6. Manager Streamlined Form", owner: "Ops Supervisor", tool: "GForm + Sigs", sub: "Client confirms install" }
+              ]}
+            ]},
+            { id: "p3a_tech", name: "3PL & Field Technician", lanes: [
+              { id: "l3a_tech", name: "Field Technician", h: 256, nodes: [
+                { id: "a3_4", kind: "task", x: 570, y: 80, w: 222, h: 88, title: "4. 3PL Delivery & Install", owner: "Warehouse / 3PL", tool: "3PL + Own/Reimb.", sub: "Bins or Vending" },
+                { id: "a3_5", kind: "gateway", x: 848, y: 80, w: 216, h: 88, title: "Large Site / Issue?", owner: "Field Technician", tool: "Decision", sub: "Partial check" },
+                { id: "a3_5p", kind: "pain", x: 848, y: 184, w: 216, h: 58, title: "Partial Install (2–3 Days)", owner: "Field Technician", tool: "Multi-day", sub: "Resume till 100%" },
+                { id: "a3_6", kind: "data", x: 1120, y: 80, w: 216, h: 88, title: "5. Tech Install Form & Sigs", owner: "Field Technician", tool: "GForm + Paper", pp: "PP-15", sub: "Mandatory Card & Inv sig" }
+              ]}
+            ]},
+            { id: "p3a_fin", name: "Post-Install Billing Gate", lanes: [
+              { id: "l3a_fin", name: "Finance / Zoho", h: 210, nodes: [
+                { id: "a3_8", kind: "gateway", x: 1384, y: 56, w: 224, h: 88, title: "Order Type? (Billing)", owner: "Finance / Zoho", tool: "Billing Gate", sub: "Buyout vs Rental" },
+                { id: "a3_9", kind: "zoho", x: 1660, y: 18, w: 224, h: 74, title: "VM Buyout: Invoice NOW", owner: "Finance / Zoho", tool: "Zoho Books", sub: "Immediate post-install" },
+                { id: "a3_10", kind: "event", x: 1660, y: 114, w: 224, h: 70, title: "Rental: NO Invoice Here", owner: "Finance / Zoho", tool: "Defer", sub: "Moves to WF-03B" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "a3e1", from: "a3_1", to: "a3_2", label: "", kind: "seq" },
+          { id: "a3e2", from: "a3_2", to: "a3_3", label: "At WH", kind: "data" },
+          { id: "a3e3", from: "a3_3", to: "a3_4", label: "Ready", kind: "msg" },
+          { id: "a3e4", from: "a3_4", to: "a3_5", label: "", kind: "seq" },
+          { id: "a3e5", from: "a3_5", to: "a3_5p", label: "Yes", kind: "seq" },
+          { id: "a3e6", from: "a3_5p", to: "a3_6", label: "Done", kind: "seq" },
+          { id: "a3e7", from: "a3_5", to: "a3_6", label: "No (1-day)", kind: "seq" },
+          { id: "a3e8", from: "a3_6", to: "a3_7", label: "Tech Data", kind: "msg" },
+          { id: "a3e9", from: "a3_7", to: "a3_8", label: "Confirmed", kind: "msg" },
+          { id: "a3e10", from: "a3_8", to: "a3_9", label: "VM Buyout", kind: "seq" },
+          { id: "a3e11", from: "a3_8", to: "a3_10", label: "Bin/VM Rental", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-03B", title: "WF-03B: Service Cycle, Pashan→Chakan Waste & Rental Billing", cluster: "c4",
+          pools: [
+            { id: "p3b_svc", name: "Field Service Cycle", lanes: [
+              { id: "l3b_tech", name: "Field Technician", h: 192, nodes: [
+                { id: "b3_1", kind: "event", x: 26, y: 62, w: 62, h: 62, title: "Start", owner: "Field Technician", sub: "Post-03A" },
+                { id: "b3_2", kind: "task", x: 140, y: 48, w: 222, h: 88, title: "Recurring Service Visits", owner: "Field Technician", tool: "Own/Reimb. Veh.", sub: "e.g. weekly cycle" },
+                { id: "b3_3", kind: "task", x: 418, y: 48, w: 226, h: 88, title: "Collect Sanitary Pad Waste", owner: "Field Technician", tool: "Route Sites", sub: "Every site on daily route" }
+              ]}
+            ]},
+            { id: "p3b_pashan", name: "Pashan Warehouse", lanes: [
+              { id: "l3b_pashan", name: "Pashan Warehouse", h: 184, nodes: [
+                { id: "b3_4", kind: "task", x: 418, y: 46, w: 228, h: 88, title: "Weighing & Packing", owner: "Pashan Warehouse", tool: "Pashan WH", sub: "After last service of day" }
+              ]}
+            ]},
+            { id: "p3b_chakan", name: "Chakan Treatment Site", lanes: [
+              { id: "l3b_chakan", name: "Chakan Plant Ops", h: 184, nodes: [
+                { id: "b3_5", kind: "data", x: 704, y: 46, w: 232, h: 88, title: "Treatment → Byproducts", owner: "Chakan Plant Ops", tool: "Chakan Facility", sub: "Treated raw material" }
+              ]}
+            ]},
+            { id: "p3b_fin", name: "Rental Billing & No-Dues", lanes: [
+              { id: "l3b_fin", name: "Finance / Zoho", h: 220, nodes: [
+                { id: "b3_6", kind: "gateway", x: 704, y: 64, w: 226, h: 88, title: "Last Service per SO Freq?", owner: "Finance / Zoho", tool: "Zoho Books", sub: "e.g. Wk 4 monthly" },
+                { id: "b3_7", kind: "zoho", x: 988, y: 64, w: 224, h: 88, title: "Create & Sign Rental Inv", owner: "Finance / Zoho", tool: "Zoho Books", sub: "Mandatory sigs" },
+                { id: "b3_8", kind: "task", x: 1268, y: 18, w: 224, h: 72, title: "(a) Soft Copy (Portal)", owner: "Finance / Zoho", tool: "Client Portal", sub: "Digital upload" },
+                { id: "b3_9", kind: "task", x: 1268, y: 112, w: 224, h: 72, title: "(b) Hard Copy (Ops Team)", owner: "Ops Manager", tool: "Physical Delivery", sub: "Delivered by Ops" },
+                { id: "b3_10", kind: "data", x: 1548, y: 64, w: 224, h: 88, title: "Annual No-Dues Clearance", owner: "Finance / Zoho", tool: "Year-End Review", sub: "Checked & resolved yearly" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "b3e1", from: "b3_1", to: "b3_2", label: "", kind: "seq" },
+          { id: "b3e2", from: "b3_2", to: "b3_3", label: "", kind: "seq" },
+          { id: "b3e3", from: "b3_3", to: "b3_4", label: "End of Day", kind: "msg" },
+          { id: "b3e4", from: "b3_4", to: "b3_5", label: "Packed Waste", kind: "msg" },
+          { id: "b3e5", from: "b3_2", to: "b3_6", label: "SO Freq", kind: "msg" },
+          { id: "b3e6", from: "b3_6", to: "b3_7", label: "Yes (Final)", kind: "seq" },
+          { id: "b3e7", from: "b3_7", to: "b3_8", label: "Portal", kind: "seq" },
+          { id: "b3e8", from: "b3_7", to: "b3_9", label: "Ops", kind: "seq" },
+          { id: "b3e9", from: "b3_8", to: "b3_10", label: "Year End", kind: "data" },
+          { id: "b3e10", from: "b3_9", to: "b3_10", label: "Year End", kind: "data" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-04", title: "WF-04: Inventory, Procurement & Fleet", cluster: "c2",
+          pools: [
+            { id: "p4_inv", name: "Warehouse & Fleet", lanes: [
+              { id: "l4_wh", name: "Warehouse / 3PL", h: 184, nodes: [
+                { id: "i4_1", kind: "pain", x: 26, y: 48, w: 222, h: 86, title: "Bin/SFG Stock Gaps", owner: "Warehouse / 3PL", tool: "Excel", pp: "PP-38", sub: "Qty-only tracking" },
+                { id: "i4_2", kind: "data", x: 306, y: 48, w: 222, h: 86, title: "Stock Form → Sheet [TBD]", owner: "Warehouse / 3PL", tool: "GForm→Sheet", sub: "Manual update" },
+                { id: "i4_3", kind: "task", x: 586, y: 48, w: 230, h: 86, title: "PO & Reimbursement Logs", owner: "Ops Manager", tool: "Reactive / Planned", sub: "Own/Personal vehicle claims" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "ie4_1", from: "i4_1", to: "i4_2", label: "", kind: "seq" },
+          { id: "ie4_2", from: "i4_2", to: "i4_3", label: "", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-05", title: "WF-05: Zoho Finance, Sync & BI", cluster: "c7",
+          pools: [
+            { id: "p5_bi", name: "Finance & Zoho Sync", lanes: [
+              { id: "l5_fin", name: "Finance / Zoho", h: 184, nodes: [
+                { id: "f5_1", kind: "zoho", x: 26, y: 48, w: 224, h: 86, title: "Zoho Books REST Sync", owner: "Finance / Zoho", tool: "Zoho API", sub: "Bi-directional 15m" },
+                { id: "f5_2", kind: "task", x: 308, y: 48, w: 224, h: 86, title: "Invoices & Payments", owner: "Finance / Zoho", tool: "Zoho Books", sub: "Reconciliations" },
+                { id: "f5_3", kind: "pain", x: 590, y: 48, w: 226, h: 86, title: "Manual KPI Consolidation", owner: "Finance / Zoho", tool: "Excel/Sheets", sub: "Non-dynamic BI" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "fe5_1", from: "f5_1", to: "f5_2", label: "", kind: "seq" },
+          { id: "fe5_2", from: "f5_2", to: "f5_3", label: "", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-06", title: "WF-06: Renewals (Separate · 1-Yr Contract)", cluster: "c5",
+          pools: [
+            { id: "p6_ren", name: "Renewals & KAM", lanes: [
+              { id: "l6_ren", name: "Renewals / KAM", h: 184, nodes: [
+                { id: "r6_1", kind: "data", x: 26, y: 48, w: 222, h: 86, title: "1-Yr Contract Tracker", owner: "Renewals / KAM", tool: "Form→Sheet [TBD]", sub: "Expiry calendar" },
+                { id: "r6_2", kind: "gateway", x: 306, y: 48, w: 226, h: 86, title: "1 Mo Pre-Quote Deadline?", owner: "Renewals / KAM", tool: "Follow-up", sub: "Separate from tickets" },
+                { id: "r6_3", kind: "task", x: 590, y: 48, w: 224, h: 86, title: "Renewal Quote & Sign-Off", owner: "Sales Manager", tool: "Zoho / Contract", sub: "Extend or pickup" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "re6_1", from: "r6_1", to: "r6_2", label: "", kind: "seq" },
+          { id: "re6_2", from: "r6_2", to: "r6_3", label: "Follow-up", kind: "seq" }
+        ]
+      },
+      {
+        wf: {
+          id: "WF-07", title: "WF-07: Complaints & Support (Separate)", cluster: "c6",
+          pools: [
+            { id: "p7_sup", name: "Customer Support", lanes: [
+              { id: "l7_src", name: "Sales / KAM / Onboard / Tech", h: 176, nodes: [
+                { id: "t7_1", kind: "task", x: 26, y: 44, w: 230, h: 86, title: "Multi-Source Complaint", owner: "Sales Rep / KAM", tool: "Calls / WhatsApp", sub: "Sales, KAM, Onb, Install, Svc" }
+              ]},
+              { id: "l7_agt", name: "Support Agent", h: 188, nodes: [
+                { id: "t7_2", kind: "gateway", x: 314, y: 48, w: 226, h: 88, title: "Manual Assign to Agent", owner: "Ops Manager", tool: "Triage", sub: "Support Agent owner" },
+                { id: "t7_3", kind: "data", x: 598, y: 48, w: 232, h: 88, title: "Google Form → Sheet [TBD]", owner: "Support Agent", tool: "GForm→Sheet", sub: "Full status & ratings/CSAT" }
+              ]}
+            ]}
+          ]
+        },
+        edges: [
+          { id: "te7_1", from: "t7_1", to: "t7_2", label: "Assign", kind: "seq" },
+          { id: "te7_2", from: "t7_2", to: "t7_3", label: "", kind: "seq" }
+        ]
+      }
+    ];
+  }
+
+  function defaultTrackers() {
+    return [
+      { id: "TR-01", stSheet: "CRM", area: "Lead & Deal Tracking", owner: "Sales Rep / KAM", form: "HubSpot CRM [TBD]", sheet: "Leads_Sync_Sheet [TBD]", notes: "Direct HubSpot -> PadCareOne; PP-05 note." },
+      { id: "TR-02", stSheet: "CRM", area: "Customer Onboarding", owner: "Onboarding / PadCareOne", form: "Customer Intake Form [TBD]", sheet: "Customers_Sheet [TBD]", notes: "PP-20 GSTIN/KYC/duplicate check." },
+      { id: "TR-03", stSheet: "Sales", area: "Quotations & Approvals", owner: "Sales Rep / KAM", form: "Quote Request Form [TBD]", sheet: "Quotes_Sheet [TBD]", notes: "PP-06; Rental Bins vs Buyout VM." },
+      { id: "TR-04", stSheet: "Operations - Internal", area: "Orders & 3PL Dispatch", owner: "Warehouse / 3PL", form: "Order / 3PL Form [TBD]", sheet: "Orders_3PL_Sheet [TBD]", notes: "3rd Party Delivery Provider tracking." },
+      { id: "TR-05", stSheet: "Operations - Internal", area: "Inventory & Spares", owner: "Warehouse / 3PL", form: "Stock Movement Form [TBD]", sheet: "Inventory_Sheet [TBD]", notes: "PP-38 qty-only; bin/SFG gap." },
+      { id: "TR-06", stSheet: "Operations - Field", area: "T-1 Pre-Install Survey", owner: "Ops Supervisor", form: "Survey Form [TBD]", sheet: "T1_Survey_Sheet [TBD]", notes: "Hardcopy first -> WH Google Form." },
+      { id: "TR-07", stSheet: "Operations - Field", area: "Dual Install & Partial (2-3d)", owner: "Field Technician", form: "Tech + Mgr Form [TBD]", sheet: "Install_Sheet [TBD]", notes: "PP-15 mandatory Card & Inv sigs." },
+      { id: "TR-08", stSheet: "Operations - Field", area: "Waste Reverse Logistics", owner: "Pashan Warehouse", form: "Waste Log Form [TBD]", sheet: "Pashan_Chakan_Sheet [TBD]", notes: "Sites -> Pashan -> Chakan byproducts." },
+      { id: "TR-09", stSheet: "Finance", area: "Buyout/Rental Billing & No-Dues", owner: "Finance / Zoho", form: "Billing Gate Log [TBD]", sheet: "Zoho_Billing_Sheet [TBD]", notes: "Soft/Hard copy; Annual No-Dues." },
+      { id: "TR-10", stSheet: "Renewals", area: "1-Yr Contract Renewals", owner: "Renewals / KAM", form: "Renewal Form [TBD]", sheet: "Renewals_Sheet [TBD]", notes: "Follow-up 1 mo pre-quote deadline." },
+      { id: "TR-11", stSheet: "Customer Support", area: "Complaints & CSAT", owner: "Support Agent", form: "Complaint Form [TBD]", sheet: "Tickets_CSAT_Sheet [TBD]", notes: "Manual assign; status & ratings." },
+      { id: "TR-12", stSheet: "KAM / Legal", area: "Account Health & Contracts", owner: "Renewals / KAM", form: "KAM / Legal Log [TBD]", sheet: "KAM_Legal_Sheet [TBD]", notes: "Contract repository & escalations." }
+    ];
+  }
+
+  function defaultMatrix() {
+    return [
+      { area: "Lead → Customer", owner: "Onboarding / PadCareOne", asis: "Leads in HubSpot → direct Customer creation in PadCareOne (PP-05/PP-20)", tobe: "Automated HubSpot webhook + GSTIN/KYC/duplicate checks", phase: "Phase 1" },
+      { area: "3PL & Fleet Travel", owner: "Warehouse / 3PL", asis: "3rd Party Delivery Provider for FG; own or reimbursed tech vehicles", tobe: "Tracked 3PL shipments + digital mileage reimbursement claims", phase: "Phase 2" },
+      { area: "WF-03A Installation", owner: "Ops Supervisor", asis: "No Cal/PJP; Pre-T-1 hardcopy → WH GForm; 2–3d partial; dual forms; VM Buyout inv NOW", tobe: "Mobile T-1 survey, partial milestones & instant Buyout trigger", phase: "Phase 3" },
+      { area: "WF-03B Waste & Billing", owner: "Pashan Warehouse", asis: "Pad waste → Pashan WH (weigh/pack) → Chakan (byproducts); Rental inv last svc; Soft/Hard; No-Dues", tobe: "Digital chain-of-custody + SO-frequency Zoho billing & portal", phase: "Phase 3–5" },
+      { area: "Renewals (WF-06)", owner: "Renewals / KAM", asis: "1-yr contract; manual follow-up 1 mo pre-quote deadline", tobe: "Automated 30/15-day & 1-yr renewal queues", phase: "Phase 4" },
+      { area: "Complaints (WF-07)", owner: "Support Agent", asis: "Multi-source → manual assign → Google Form → Sheet [TBD] + ratings", tobe: "SLA-tracked ticketing with CSAT & escalation rules", phase: "Phase 4" }
+    ];
+  }
+
+  function createDefaultState() {
+    return {
+      version: 9,
+      dark: false,
+      configureOpen: false,
+      section: "asis",
+      tabAsis: "mm",
+      tabTobe: "mm",
+      activeWfId: "WF-03A",
+      activeDdId: "W4",
+      spacing: "spacious",
+      syncClusters: true,
+      selectedClustersAsis: [],
+      selectedClustersTobe: [],
+      ownerFilter: "",
+      search: "",
+      mmZoom: 1,
+      mmAsis: defaultMindmapAsIs(),
+      mmTobe: defaultMindmapToBe(),
+      workflows: defaultWorkflows(),
+      trackers: defaultTrackers(),
+      matrix: defaultMatrix(),
+      snapshots: []
+    };
+  }
+
+  var state = createDefaultState();
+  var undoStack = [];
+  var redoStack = [];
+  var selected = { type: null, id: null };
+  var connectMode = false;
+  var connectSrc = null;
+
+  function loadPersisted() {
+    var raw = readLocal(STORAGE_KEY);
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.version === 9) { state = Object.assign(createDefaultState(), parsed); return; }
+      } catch (err) {}
+    }
+    for (var i = 0; i < PREV_KEYS.length; i++) {
+      var prevRaw = readLocal(PREV_KEYS[i]);
+      if (prevRaw) {
+        try {
+          var prev = JSON.parse(prevRaw);
+          if (prev) {
+            var base = createDefaultState();
+            base.dark = !!prev.dark;
+            if (Array.isArray(prev.snapshots)) base.snapshots = prev.snapshots;
+            state = base;
+            saveState();
+            toast("Migrated to v9 V3.1 schema");
+            return;
+          }
+        } catch (err2) {}
+      }
+    }
+  }
+
+  function saveState() {
+    var json = JSON.stringify(state);
+    writeLocal(STORAGE_KEY, json);
+    writeIdb(json);
+    updateSavePill();
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify(state));
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack = [];
+    syncUndoButtons();
+  }
+  function syncUndoButtons() {
+    document.getElementById("btn-undo").disabled = undoStack.length === 0;
+    document.getElementById("btn-redo").disabled = redoStack.length === 0;
+  }
+
+  function getClusters() { return state.section === "asis" ? ASIS_CLUSTERS : TOBE_CLUSTERS; }
+  function getSelClusters() { return state.section === "asis" ? state.selectedClustersAsis : state.selectedClustersTobe; }
+  function setSelClusters(arr) {
+    if (state.section === "asis") state.selectedClustersAsis = arr.slice();
+    else state.selectedClustersTobe = arr.slice();
+    if (state.syncClusters) {
+      var mapped = arr.map(function (id) {
+        var iA = ASIS_CLUSTERS.findIndex(function (c) { return c.id === id; });
+        if (iA >= 0 && TOBE_CLUSTERS[iA]) return TOBE_CLUSTERS[iA].id;
+        var iT = TOBE_CLUSTERS.findIndex(function (c) { return c.id === id; });
+        if (iT >= 0 && ASIS_CLUSTERS[iT]) return ASIS_CLUSTERS[iT].id;
+        return id;
+      });
+      state.selectedClustersAsis = mapped.filter(function (id) { return ASIS_CLUSTERS.some(function (c) { return c.id === id; }); });
+      state.selectedClustersTobe = mapped.filter(function (id) { return TOBE_CLUSTERS.some(function (c) { return c.id === id; }); });
+    }
+  }
+
+  function renderChrome() {
+    document.body.classList.toggle("dark", !!state.dark);
+    document.getElementById("sec-asis").classList.toggle("active", state.section === "asis");
+    document.getElementById("sec-tobe").classList.toggle("active", state.section === "tobe");
+    document.getElementById("subtabs-asis").style.display = state.section === "asis" ? "flex" : "none";
+    document.getElementById("subtabs-tobe").style.display = state.section === "tobe" ? "flex" : "none";
+    document.getElementById("wizard-strip").classList.toggle("open", !!state.configureOpen);
+    document.getElementById("sync-clusters-chk").checked = !!state.syncClusters;
+    document.getElementById("owner-filter").value = state.ownerFilter || "";
+    document.getElementById("spacing-select").value = state.spacing || "spacious";
+    var cb = document.getElementById("btn-connect");
+    if (cb) { cb.classList.toggle("btn-connect-on", connectMode); cb.textContent = connectMode ? "Cancel Connect" : "Connect Mode"; }
+
+    var activeTab = state.section === "asis" ? state.tabAsis : state.tabTobe;
+    document.querySelectorAll("#subtabs-" + state.section + " .subtab").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === activeTab);
+    });
+    var panes = { mm: "pane-mm", bd: "pane-bd", wf: "pane-wf", dd: "pane-dd", mx: "pane-mx" };
+    Object.keys(panes).forEach(function (k) {
+      document.getElementById(panes[k]).classList.toggle("active", k === activeTab);
+    });
+
+    var clusters = getClusters();
+    var sel = getSelClusters();
+    var allActive = sel.length === 0;
+    var pillsHtml = '<button class="cluster-pill ' + (allActive ? "active" : "") + '" style="' + (allActive ? "background:#0f172a;" : "") + '" onclick="window._app.showAllClusters()">All</button>';
+    pillsHtml += clusters.map(function (c) {
+      var isAct = sel.indexOf(c.id) >= 0;
+      return '<button class="cluster-pill ' + (isAct ? "active" : "") + '" style="' + (isAct ? "background:" + c.color + ";" : "") + '" ' +
+        'onclick="window._app.toggleCluster(\'' + c.id + '\')" ondblclick="window._app.onlyCluster(\'' + c.id + '\')">' +
+        '<span>' + esc(c.label) + '</span>' +
+        '<span class="only-btn" onclick="event.stopPropagation();window._app.onlyCluster(\'' + c.id + '\')">only</span></button>';
+    }).join("");
+    document.getElementById("cluster-pills").innerHTML = pillsHtml;
+
+    var chips = [];
+    sel.forEach(function (id) {
+      var c = clusters.find(function (x) { return x.id === id; });
+      if (c) chips.push('<span class="chip-tag" onclick="window._app.toggleCluster(\'' + id + '\')">' + esc(c.label) + ' ×</span>');
+    });
+    if (state.ownerFilter) chips.push('<span class="chip-tag" onclick="window._app.setOwnerFilter(\'\')">Owner: ' + esc(state.ownerFilter) + ' ×</span>');
+    document.getElementById("filter-banner").classList.toggle("show", chips.length > 0);
+    document.getElementById("filter-chips").innerHTML = chips.join("");
+    document.getElementById("filter-count").textContent = (sel.length ? sel.length + " cluster(s)" : "All clusters") + (state.ownerFilter ? " · " + state.ownerFilter : "");
+    syncUndoButtons();
+    updateSavePill();
+  }
+
+  function findMmNode(node, id) {
+    if (!node) return null;
+    if (node.id === id) return node;
+    var kids = node.children || [];
+    for (var i = 0; i < kids.length; i++) { var r = findMmNode(kids[i], id); if (r) return r; }
+    return null;
+  }
+
+  function layoutMindmap(root, selClusters) {
+    var NODE_W = 252, NODE_H = 84, HGAP = 74, VGAP = 16;
+    var items = [];
+    function keep(n) {
+      if (!selClusters.length || !n.cluster) return true;
+      if (selClusters.indexOf(n.cluster) >= 0) return true;
+      return (n.children || []).some(keep);
+    }
+    function subH(n) {
+      var kids = (n.expanded !== false ? (n.children || []) : []).filter(keep);
+      if (!kids.length) return NODE_H;
+      var s = 0; kids.forEach(function (k, i) { s += subH(k); if (i > 0) s += VGAP; });
+      return Math.max(NODE_H, s);
+    }
+    function walk(n, d, topY, parent) {
+      var h = subH(n);
+      var x = (typeof n.x === "number") ? n.x : (34 + d * (NODE_W + HGAP));
+      var y = (typeof n.y === "number") ? n.y : (topY + (h - NODE_H) / 2);
+      var it = { node: n, depth: d, x: x, y: y, w: NODE_W, h: NODE_H, parent: parent };
+      items.push(it);
+      var kids = (n.expanded !== false ? (n.children || []) : []).filter(keep);
+      var cy = topY;
+      kids.forEach(function (k) { var kh = subH(k); walk(k, d + 1, cy, it); cy += kh + VGAP; });
+    }
+    walk(root, 0, 34, null);
+    return items;
+  }
+
+  function renderMindmap() {
+    var root = state.section === "asis" ? state.mmAsis : state.mmTobe;
+    var items = layoutMindmap(root, getSelClusters());
+    var q = (state.search || "").toLowerCase();
+    var ownerF = state.ownerFilter || "";
+    var maxX = 960, maxY = 560;
+    items.forEach(function (it) {
+      if (it.x + it.w + 90 > maxX) maxX = it.x + it.w + 90;
+      if (it.y + it.h + 70 > maxY) maxY = it.y + it.h + 70;
+    });
+    var stage = document.getElementById("mm-stage");
+    stage.style.width = maxX + "px"; stage.style.height = maxY + "px";
+    stage.style.transform = "scale(" + state.mmZoom + ")";
+    document.getElementById("mm-zoom-lbl").textContent = Math.round(state.mmZoom * 100) + "%";
+
+    var svg = document.getElementById("mm-svg");
+    svg.setAttribute("width", maxX); svg.setAttribute("height", maxY);
+    var svgHtml = "";
+    items.forEach(function (it) {
+      if (!it.parent) return;
+      var x1 = it.parent.x + it.parent.w, y1 = it.parent.y + it.parent.h / 2;
+      var x2 = it.x, y2 = it.y + it.h / 2, mx = (x1 + x2) / 2;
+      svgHtml += '<path d="M ' + x1 + ' ' + y1 + ' C ' + mx + ' ' + y1 + ', ' + mx + ' ' + y2 + ', ' + x2 + ' ' + y2 + '" fill="none" stroke="' + (it.node.color || "#64748b") + '" stroke-width="2.2"/>';
+    });
+    svg.innerHTML = svgHtml;
+
+    document.getElementById("mm-nodes").innerHTML = items.map(function (it) {
+      var n = it.node;
+      var isSel = selected.type === "mm" && selected.id === n.id;
+      var ownerOk = !ownerF || it.depth === 0 || n.owner === ownerF;
+      var qOk = !q || [n.title, n.sub, n.owner, n.note, n.tool, n.pp].join(" ").toLowerCase().indexOf(q) >= 0;
+      var dim = (!ownerOk || !qOk) && it.depth > 0;
+      var oCol = OWNER_COLORS[n.owner] || "#3730a3";
+      var hasKids = n.children && n.children.length > 0;
+      return '<div class="mm-node ' + (isSel ? "selected " : "") + (dim ? "dimmed " : "") + '" ' +
+        'style="left:' + it.x + 'px;top:' + it.y + 'px;width:' + it.w + 'px;min-height:' + it.h + 'px;border-color:' + (n.color || "#334155") + ';" ' +
+        'onmousedown="window._app.startMmDrag(event,\'' + n.id + '\')" ' +
+        'ondblclick="event.stopPropagation();window._app.inlineRenameMm(\'' + n.id + '\')" ' +
+        'onclick="event.stopPropagation();window._app.selectMm(\'' + n.id + '\')">' +
+        '<div class="mm-title">' + esc(n.title) + '</div>' +
+        '<div class="mm-sub">' + esc(n.sub || "") + '</div>' +
+        '<div class="mm-meta">' +
+          (n.owner ? '<span class="badge badge-owner" style="border-left:3px solid ' + oCol + ';">' + esc(n.owner) + '</span>' : '') +
+          (n.title.indexOf("HubSpot") >= 0 ? '<span class="badge badge-hubspot">HubSpot</span>' : '') +
+          (n.title.indexOf("Zoho") >= 0 ? '<span class="badge badge-zoho">Zoho</span>' : '') +
+          (n.pp ? '<span class="badge badge-pp">' + esc(n.pp) + '</span>' : '') +
+          (n.title.indexOf("3PL") >= 0 ? '<span class="badge badge-3pl">3PL</span>' : '') +
+          (n.title.indexOf("Pashan") >= 0 || n.title.indexOf("Chakan") >= 0 ? '<span class="badge badge-waste">Waste</span>' : '') +
+        '</div>' +
+        (hasKids ? '<button class="mm-toggle" onclick="event.stopPropagation();window._app.toggleMmExpand(\'' + n.id + '\')">' + (n.expanded !== false ? "−" : "+") + '</button>' : '') +
+      '</div>';
+    }).join("");
+  }
+
+  function renderBreakdown() {
+    var sel = state.selectedClustersAsis;
+    var q = (state.search || "").toLowerCase();
+    var ownerF = state.ownerFilter || "";
+    var html = "";
+    ASIS_CLUSTERS.forEach(function (cl) {
+      if (sel.length && sel.indexOf(cl.id) < 0) return;
+      var list = AREAS_13.filter(function (a) {
+        if (a.cluster !== cl.id) return false;
+        if (ownerF && a.owner !== ownerF) return false;
+        if (q && (a.name + " " + a.desc + " " + a.owner + " " + a.pp + " " + a.tool).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      if (!list.length) return;
+      html += '<div class="cluster-section"><h3 class="cluster-heading"><span style="width:9px;height:9px;border-radius:999px;background:' + cl.color + ';display:inline-block;"></span>' + esc(cl.label) + '</h3><div class="cards-grid">';
+      list.forEach(function (a) {
+        var isSel = selected.type === "area" && selected.id === a.id;
+        html += '<div class="area-card ' + (isSel ? "selected" : "") + '" style="border-left-color:' + cl.color + ';" onclick="window._app.selectArea(\'' + a.id + '\')">' +
+          '<div style="display:flex;justify-content:space-between;gap:6px;"><h4>' + esc(a.id + " · " + a.name) + '</h4><span class="badge badge-owner">' + esc(a.owner) + '</span></div>' +
+          '<p>' + esc(a.desc) + '</p>' +
+          '<div class="mm-meta"><span class="badge badge-sheet">' + esc(a.tool) + '</span>' + (a.pp ? '<span class="badge badge-pp">' + esc(a.pp) + '</span>' : '') + '</div>' +
+        '</div>';
+      });
+      html += '</div></div>';
+    });
+    document.getElementById("bd-content").innerHTML = html || '<p style="color:var(--text-muted);">No areas match current filters.</p>';
+  }
+
+  function spacingMult() {
+    if (state.spacing === "compact") return 0.84;
+    if (state.spacing === "balanced") return 0.93;
+    return 1.0;
+  }
+
+  function renderBpmn() {
+    var sel = state.selectedClustersAsis;
+    var filtered = state.workflows.filter(function (entry) { return !sel.length || sel.indexOf(entry.wf.cluster) >= 0; });
+    var poolList = filtered.length ? filtered : state.workflows;
+    var idx = poolList.findIndex(function (e) { return e.wf.id === state.activeWfId; });
+    if (idx < 0) { idx = 0; state.activeWfId = poolList[0].wf.id; }
+
+    var selEl = document.getElementById("wf-select");
+    selEl.innerHTML = poolList.map(function (e) {
+      return '<option value="' + esc(e.wf.id) + '"' + (e.wf.id === state.activeWfId ? " selected" : "") + '>' + esc(e.wf.title) + '</option>';
+    }).join("");
+    document.getElementById("wf-prev").disabled = idx <= 0;
+    document.getElementById("wf-next").disabled = idx >= poolList.length - 1;
+    document.getElementById("wf-step-lbl").textContent = (idx + 1) + " / " + poolList.length;
+
+    var entry = poolList[idx];
+    var wf = entry.wf;
+    var edges = entry.edges || [];
+    var m = spacingMult();
+    var ownerF = state.ownerFilter || "";
+    var q = (state.search || "").toLowerCase();
+
+    var maxRight = 1360;
+    wf.pools.forEach(function (p) {
+      p.lanes.forEach(function (l) {
+        (l.nodes || []).forEach(function (n) {
+          var nx = n.x * m;
+          if (nx + (n.w || 216) + 120 > maxRight) maxRight = nx + (n.w || 216) + 120;
+        });
+      });
+    });
+
+    var poolsHtml = wf.pools.map(function (p) {
+      var lanesHtml = p.lanes.map(function (l) {
+        var minH = 156;
+        (l.nodes || []).forEach(function (n) {
+          var bottom = Math.round((n.y + (n.h || 84)) * m) + 22;
+          if (bottom > minH) minH = bottom;
+        });
+        var h = Math.max(minH, Math.round((l.h || 184) * m));
+        var nodesHtml = (l.nodes || []).map(function (n) {
+          var isSel = selected.type === "bpmn" && selected.id === n.id;
+          var isSrc = connectMode && connectSrc === n.id;
+          var dim = (ownerF && n.owner !== ownerF) || (q && [n.title, n.sub, n.owner, n.tool, n.pp].join(" ").toLowerCase().indexOf(q) < 0);
+          return '<div class="bpmn-node kind-' + (n.kind || "task") + ' ' + (isSel ? "selected " : "") + (isSrc ? "connect-src " : "") + '" ' +
+            'data-bpmn-id="' + esc(n.id) + '" ' +
+            'style="left:' + Math.round(n.x * m) + 'px;top:' + Math.round(n.y * m) + 'px;width:' + (n.w || 216) + 'px;min-height:' + (n.h || 84) + 'px;opacity:' + (dim ? 0.25 : 1) + ';" ' +
+            'onmousedown="window._app.startBpmnDrag(event,\'' + wf.id + '\',\'' + n.id + '\')" ' +
+            'ondblclick="event.stopPropagation();window._app.inlineRenameBpmn(\'' + wf.id + '\',\'' + n.id + '\')" ' +
+            'onclick="event.stopPropagation();window._app.onBpmnClick(\'' + wf.id + '\',\'' + n.id + '\')">' +
+            '<div style="font-weight:800;line-height:1.2;">' + esc(n.title) + '</div>' +
+            (n.sub ? '<div style="font-size:9px;opacity:0.84;margin-top:2px;">' + esc(n.sub) + '</div>' : '') +
+            '<div class="mm-meta">' +
+              (n.owner && n.kind !== "event" ? '<span class="badge badge-owner">' + esc(n.owner) + '</span>' : '') +
+              (n.tool && n.kind !== "event" ? '<span class="badge badge-sheet">' + esc(n.tool) + '</span>' : '') +
+              (n.pp ? '<span class="badge badge-pp">' + esc(n.pp) + '</span>' : '') +
+            '</div>' +
+          '</div>';
+        }).join("");
+        return '<div class="bpmn-lane" style="height:' + h + 'px;">' +
+          '<div class="lane-header">' + esc(l.name) + '</div>' +
+          '<div class="lane-body">' + nodesHtml + '</div>' +
+          '<div class="lane-resize" onmousedown="window._app.startLaneResize(event,\'' + wf.id + '\',\'' + l.id + '\')"></div>' +
+        '</div>';
+      }).join("");
+      return '<div class="bpmn-pool"><div class="pool-header"><span>' + esc(p.name) + '</span></div><div class="pool-lanes">' + lanesHtml + '</div></div>';
+    }).join("");
+
+    var canvas = document.getElementById("bpmn-canvas");
+    canvas.style.width = (maxRight + 194) + "px";
+    canvas.innerHTML = poolsHtml + '<svg class="bpmn-svg" id="bpmn-svg"></svg>';
+
+    requestAnimationFrame(function () {
+      var wrapRect = canvas.getBoundingClientRect();
+      var svg = document.getElementById("bpmn-svg");
+      if (!svg) return;
+      svg.setAttribute("width", canvas.scrollWidth);
+      svg.setAttribute("height", canvas.scrollHeight);
+
+      var coords = {};
+      canvas.querySelectorAll(".bpmn-node").forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        coords[el.getAttribute("data-bpmn-id")] = {
+          left: r.left - wrapRect.left, right: r.right - wrapRect.left,
+          top: r.top - wrapRect.top, bottom: r.bottom - wrapRect.top,
+          cx: (r.left + r.right) / 2 - wrapRect.left, cy: (r.top + r.bottom) / 2 - wrapRect.top
+        };
+      });
+
+      var paths = '<defs>' +
+        '<marker id="arr-seq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#334155"/></marker>' +
+        '<marker id="arr-msg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#2563eb"/></marker>' +
+        '<marker id="arr-data" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#059669"/></marker>' +
+        '</defs>';
+      var pills = "";
+      edges.forEach(function (e) {
+        var a = coords[e.from], b = coords[e.to];
+        if (!a || !b) return;
+        var x1 = a.right, y1 = a.cy, x2 = b.left, y2 = b.cy;
+        if (Math.abs(a.cy - b.cy) > 40 && (b.left - a.right) < 30) { x1 = a.cx; y1 = a.bottom; x2 = b.cx; y2 = b.top; }
+        var mx = (x1 + x2) / 2;
+        var d = "M " + x1 + " " + y1 + " L " + mx + " " + y1 + " L " + mx + " " + y2 + " L " + x2 + " " + y2;
+        var stroke = e.kind === "msg" ? "#2563eb" : (e.kind === "data" ? "#059669" : "#334155");
+        var dash = e.kind === "msg" ? "6,4" : (e.kind === "data" ? "2,4" : "");
+        var marker = e.kind === "msg" ? "arr-msg" : (e.kind === "data" ? "arr-data" : "arr-seq");
+        paths += '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="2" ' + (dash ? 'stroke-dasharray="' + dash + '"' : '') + ' marker-end="url(#' + marker + ')"/>';
+        if (e.label) {
+          pills += '<div class="edge-pill" style="left:' + mx + 'px;top:' + ((y1 + y2) / 2) + 'px;" onclick="window._app.selectEdge(\'' + wf.id + '\',\'' + e.id + '\')">' + esc(e.label) + '</div>';
+        }
+      });
+      svg.innerHTML = paths;
+      canvas.querySelectorAll(".edge-pill").forEach(function (el) { el.remove(); });
+      canvas.insertAdjacentHTML("beforeend", pills);
+    });
+
+    renderTrackers();
+  }
+
+  function renderTrackers() {
+    var ownerF = state.ownerFilter || "";
+    var q = (state.search || "").toLowerCase();
+    document.getElementById("tracker-tbody").innerHTML = state.trackers.map(function (t, i) {
+      if (ownerF && t.owner !== ownerF) return "";
+      if (q && (t.stSheet + " " + t.area + " " + t.owner + " " + t.form + " " + t.sheet + " " + t.notes).toLowerCase().indexOf(q) < 0) return "";
+      return '<tr>' +
+        '<td><strong>' + esc(t.id) + '</strong></td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'stSheet\',this.textContent)">' + esc(t.stSheet) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'area\',this.textContent)">' + esc(t.area) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'owner\',this.textContent)">' + esc(t.owner) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'form\',this.textContent)">' + esc(t.form) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'sheet\',this.textContent)">' + esc(t.sheet) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editTracker(' + i + ',\'notes\',this.textContent)">' + esc(t.notes) + '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  var TOBE_DEEP_DIVES = [
+    { id: "W1", cluster: "w1", owner: "Onboarding / PadCareOne", title: "W1: Direct HubSpot Lead → PadCareOne Customer", steps: ["Leads captured/qualified in HubSpot", "Direct Customer creation in PadCareOne", "GSTIN/PAN/KYC & duplicate validation", "Sync to Zoho CRM/Books"] },
+    { id: "W2", cluster: "w2", owner: "Warehouse / 3PL", title: "W2: Orders, 3PL Delivery & Fleet Travel", steps: ["Rental (Bins) vs Buyout (Vending Machines)", "3rd Party Delivery Provider for Finished Goods", "Company-owned or reimbursed personal vehicles"] },
+    { id: "W3", cluster: "w3", owner: "Warehouse / 3PL", title: "W3: Inventory Reservation & Dispatch", steps: ["Bin/SFG stock check (PP-38)", "Auto-PR on low stock", "Pick/pack & dispatch parity with Zoho"] },
+    { id: "W4", cluster: "w4", owner: "Ops Supervisor", title: "W4: Install, Waste (Pashan→Chakan) & Billing", steps: ["Pre-T-1 hardcopy -> WH Google Form [TBD]", "Partial installation (2–3 days) & dual forms", "VM Buyout invoice NOW; Rental at last service per SO freq", "Waste: Sites -> Pashan WH -> Chakan byproducts", "Soft copy (portal) / Hard copy (Ops) + Annual No-Dues"] },
+    { id: "W5A", cluster: "w5a", owner: "Renewals / KAM", title: "W5A: Renewals (1-Year Contract)", steps: ["1-yr contract expiry monitor", "Follow-up 1 mo pre-quote deadline", "Renewal quote & approval"] },
+    { id: "W5B", cluster: "w5b", owner: "Support Agent", title: "W5B: Complaints & CSAT", steps: ["Multi-source intake", "Manual/SLA assign to Support Agent", "Status & CSAT/ratings tracking"] },
+    { id: "W6", cluster: "w6", owner: "Finance / Zoho", title: "W6: Zoho Sync & BI Dashboards", steps: ["15-min OAuth REST API sync", "Payment/invoice reconciliations", "Live role-based KPIs"] }
+  ];
+
+  function renderDeepDive() {
+    var sel = state.selectedClustersTobe;
+    var list = TOBE_DEEP_DIVES.filter(function (d) { return !sel.length || sel.indexOf(d.cluster) >= 0; });
+    var pool = list.length ? list : TOBE_DEEP_DIVES;
+    document.getElementById("dd-select").innerHTML = pool.map(function (d) {
+      return '<option value="' + esc(d.id) + '"' + (d.id === state.activeDdId ? " selected" : "") + '>' + esc(d.title) + '</option>';
+    }).join("");
+    document.getElementById("dd-content").innerHTML = '<div class="cards-grid">' + pool.map(function (d) {
+      return '<div class="area-card" style="border-left-color:#2563eb;">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><h4>' + esc(d.title) + '</h4><span class="badge badge-owner">' + esc(d.owner) + '</span></div>' +
+        '<ol style="margin:4px 0 0;padding-left:16px;font-size:11.5px;color:var(--text-soft);">' + d.steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join("") + '</ol>' +
+      '</div>';
+    }).join("") + '</div>';
+  }
+
+  function renderMatrix() {
+    var ownerF = state.ownerFilter || "";
+    var q = (state.search || "").toLowerCase();
+    document.getElementById("matrix-tbody").innerHTML = state.matrix.map(function (r, i) {
+      if (ownerF && r.owner !== ownerF) return "";
+      if (q && (r.area + " " + r.owner + " " + r.asis + " " + r.tobe).toLowerCase().indexOf(q) < 0) return "";
+      return '<tr>' +
+        '<td contenteditable="true" onblur="window._app.editMatrix(' + i + ',\'area\',this.textContent)"><strong>' + esc(r.area) + '</strong></td>' +
+        '<td contenteditable="true" onblur="window._app.editMatrix(' + i + ',\'owner\',this.textContent)">' + esc(r.owner) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editMatrix(' + i + ',\'asis\',this.textContent)">' + esc(r.asis) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editMatrix(' + i + ',\'tobe\',this.textContent)">' + esc(r.tobe) + '</td>' +
+        '<td contenteditable="true" onblur="window._app.editMatrix(' + i + ',\'phase\',this.textContent)">' + esc(r.phase) + '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function renderActiveView() {
+    renderChrome();
+    var activeTab = state.section === "asis" ? state.tabAsis : state.tabTobe;
+    if (activeTab === "mm") renderMindmap();
+    else if (activeTab === "bd") renderBreakdown();
+    else if (activeTab === "wf") renderBpmn();
+    else if (activeTab === "dd") renderDeepDive();
+    else if (activeTab === "mx") renderMatrix();
+  }
+
+  function openInspector(title, html) {
+    document.getElementById("inspector").classList.add("open");
+    document.getElementById("inspector-title").textContent = title;
+    document.getElementById("inspector-body").innerHTML = html;
+  }
+
+  function ownerOptionsHtml(cur) {
+    return OWNERS.map(function (o) {
+      return '<option value="' + esc(o) + '"' + (cur === o ? " selected" : "") + '>' + esc(o) + '</option>';
+    }).join("");
+  }
+
+  var drag = null;
+  window.addEventListener("mousemove", function (e) {
+    if (!drag) return;
+    if (drag.type === "mm") {
+      drag.node.x = Math.round(drag.ox + (e.clientX - drag.sx) / state.mmZoom);
+      drag.node.y = Math.round(drag.oy + (e.clientY - drag.sy) / state.mmZoom);
+      renderMindmap();
+    } else if (drag.type === "bpmn") {
+      var m = spacingMult();
+      drag.node.x = Math.max(10, Math.round((drag.ox + (e.clientX - drag.sx)) / m));
+      drag.node.y = Math.max(8, Math.round((drag.oy + (e.clientY - drag.sy)) / m));
+      renderBpmn();
+    } else if (drag.type === "lane") {
+      drag.lane.h = Math.max(156, Math.round(drag.oh + (e.clientY - drag.sy)));
+      renderBpmn();
+    }
+  });
+  window.addEventListener("mouseup", function () {
+    if (!drag) return;
+    drag = null; saveState(); toast("Saved");
+  });
+
+  function openModal(title, bodyHtml, footHtml) {
+    document.getElementById("modal-title").textContent = title;
+    document.getElementById("modal-body").innerHTML = bodyHtml;
+    document.getElementById("modal-foot").innerHTML = footHtml || '<button class="btn" onclick="window._app.closeModal()">Close</button>';
+    document.getElementById("modal").classList.add("open");
+  }
+
+  function findBpmnNode(wfId, nodeId) {
+    var entry = state.workflows.find(function (x) { return x.wf.id === wfId; });
+    if (!entry) return null;
+    var found = null;
+    entry.wf.pools.forEach(function (p) { p.lanes.forEach(function (l) { (l.nodes || []).forEach(function (n) { if (n.id === nodeId) found = n; }); }); });
+    return { entry: entry, node: found };
+  }
+
+  window._app = {
+    setSection: function (sec) { state.section = sec; saveState(); renderActiveView(); },
+    setTab: function (tab) { if (state.section === "asis") state.tabAsis = tab; else state.tabTobe = tab; saveState(); renderActiveView(); },
+    toggleConfigure: function () { state.configureOpen = !state.configureOpen; saveState(); renderChrome(); },
+    setSearch: function (v) { state.search = v || ""; renderActiveView(); },
+    setOwnerFilter: function (v) { state.ownerFilter = v || ""; saveState(); renderActiveView(); },
+    toggleSyncClusters: function (chk) { state.syncClusters = !!chk; saveState(); renderActiveView(); },
+    toggleCluster: function (id) {
+      pushUndo();
+      var sel = getSelClusters().slice();
+      var i = sel.indexOf(id);
+      if (i >= 0) sel.splice(i, 1); else sel.push(id);
+      setSelClusters(sel);
+      saveState(); renderActiveView();
+    },
+    onlyCluster: function (id) { pushUndo(); setSelClusters([id]); saveState(); renderActiveView(); },
+    showAllClusters: function () { pushUndo(); setSelClusters([]); saveState(); renderActiveView(); },
+    toggleDark: function () { state.dark = !state.dark; saveState(); renderChrome(); },
+    toggleInspector: function () { document.getElementById("inspector").classList.toggle("open"); },
+    closeInspector: function () { document.getElementById("inspector").classList.remove("open"); },
+    toggleConnectMode: function () { connectMode = !connectMode; connectSrc = null; renderActiveView(); },
+    undo: function () { if (!undoStack.length) return; redoStack.push(JSON.stringify(state)); state = JSON.parse(undoStack.pop()); saveState(); renderActiveView(); toast("Undone"); },
+    redo: function () { if (!redoStack.length) return; undoStack.push(JSON.stringify(state)); state = JSON.parse(redoStack.pop()); saveState(); renderActiveView(); toast("Redone"); },
+    zoomMm: function (d) { state.mmZoom = Math.min(1.8, Math.max(0.45, +(state.mmZoom + d).toFixed(2))); renderMindmap(); },
+    fitMm: function () { state.mmZoom = 1; document.getElementById("mm-viewport").scrollTo(0, 0); renderMindmap(); },
+    toggleMmExpand: function (id) {
+      var n = findMmNode(state.section === "asis" ? state.mmAsis : state.mmTobe, id);
+      if (n) { pushUndo(); n.expanded = (n.expanded === false); saveState(); renderMindmap(); }
+    },
+    expandAllMm: function () {
+      var r = state.section === "asis" ? state.mmAsis : state.mmTobe;
+      (function w(n) { n.expanded = true; (n.children || []).forEach(w); })(r);
+      pushUndo(); saveState(); renderMindmap();
+    },
+    collapseMm: function () {
+      var r = state.section === "asis" ? state.mmAsis : state.mmTobe;
+      (r.children || []).forEach(function (c) { c.expanded = false; });
+      pushUndo(); saveState(); renderMindmap();
+    },
+    autoLayoutMm: function () {
+      var r = state.section === "asis" ? state.mmAsis : state.mmTobe;
+      (function clr(n) { delete n.x; delete n.y; (n.children || []).forEach(clr); })(r);
+      pushUndo(); saveState(); renderMindmap(); toast("Auto-layout applied");
+    },
+    startMmDrag: function (e, id) {
+      if (e.target.classList.contains("mm-toggle")) return;
+      var n = findMmNode(state.section === "asis" ? state.mmAsis : state.mmTobe, id);
+      if (!n) return;
+      pushUndo();
+      drag = { type: "mm", node: n, sx: e.clientX, sy: e.clientY, ox: (typeof n.x === "number") ? n.x : parseFloat(e.currentTarget.style.left) || 0, oy: (typeof n.y === "number") ? n.y : parseFloat(e.currentTarget.style.top) || 0 };
+    },
+    inlineRenameMm: function (id) {
+      var n = findMmNode(state.section === "asis" ? state.mmAsis : state.mmTobe, id);
+      if (!n) return;
+      this.selectMm(id);
+      var inp = document.getElementById("insp-title-inp");
+      if (inp) { inp.focus(); inp.select(); }
+    },
+    selectMm: function (id) {
+      selected = { type: "mm", id: id };
+      var n = findMmNode(state.section === "asis" ? state.mmAsis : state.mmTobe, id);
+      if (!n) return;
+      openInspector("Mindmap Node",
+        '<div class="field-group"><label class="field-label">Title</label><input id="insp-title-inp" class="field-input" value="' + esc(n.title) + '" oninput="window._app.updMm(\'' + id + '\',\'title\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Subtitle</label><input class="field-input" value="' + esc(n.sub || "") + '" oninput="window._app.updMm(\'' + id + '\',\'sub\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Owner / Stakeholder</label><select class="field-select" onchange="window._app.updMm(\'' + id + '\',\'owner\',this.value)">' + ownerOptionsHtml(n.owner) + '</select></div>' +
+        '<div class="field-group"><label class="field-label">Tool</label><input class="field-input" value="' + esc(n.tool || "") + '" oninput="window._app.updMm(\'' + id + '\',\'tool\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Pain Point ID</label><input class="field-input" value="' + esc(n.pp || "") + '" oninput="window._app.updMm(\'' + id + '\',\'pp\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Notes &amp; Rules</label><textarea class="field-textarea" oninput="window._app.updMm(\'' + id + '\',\'note\',this.value)">' + esc(n.note || "") + '</textarea></div>' +
+        (n.wf ? '<button class="btn btn-primary" onclick="window._app.jumpWf(\'' + esc(n.wf) + '\')">Open ' + esc(n.wf) + '</button>' : '')
+      );
+      renderMindmap();
+    },
+    updMm: function (id, k, v) {
+      var n = findMmNode(state.section === "asis" ? state.mmAsis : state.mmTobe, id);
+      if (n) { n[k] = v; saveState(); renderMindmap(); }
+    },
+    addMmChild: function () {
+      var r = state.section === "asis" ? state.mmAsis : state.mmTobe;
+      var p = (selected.type === "mm" && findMmNode(r, selected.id)) || r;
+      pushUndo(); p.expanded = true; p.children = p.children || [];
+      p.children.push({ id: uid("mm"), cluster: p.cluster || "c1", title: "New Step", sub: "Edit in Inspector", owner: p.owner || "Ops Supervisor", color: p.color || "#2563eb", note: "" });
+      saveState(); renderMindmap();
+    },
+    jumpWf: function (wfId) {
+      state.section = "asis"; state.tabAsis = "wf";
+      if (state.workflows.some(function (e) { return e.wf.id === wfId; })) state.activeWfId = wfId;
+      saveState(); renderActiveView();
+    },
+    selectArea: function (id) {
+      selected = { type: "area", id: id };
+      var a = AREAS_13.find(function (x) { return x.id === id; });
+      if (!a) return;
+      openInspector(a.id + " · " + a.name,
+        '<div class="badge badge-owner">' + esc(a.owner) + '</div>' +
+        '<p style="margin:4px 0;">' + esc(a.desc) + '</p>' +
+        '<div style="font-size:10.5px;color:var(--text-muted);">Tool: <strong>' + esc(a.tool) + '</strong></div>'
+      );
+      renderBreakdown();
+    },
+    selectWf: function (wfId) { state.activeWfId = wfId; saveState(); renderBpmn(); },
+    stepWf: function (delta) {
+      var sel = state.selectedClustersAsis;
+      var pool = state.workflows.filter(function (e) { return !sel.length || sel.indexOf(e.wf.cluster) >= 0; });
+      if (!pool.length) pool = state.workflows;
+      var i = pool.findIndex(function (e) { return e.wf.id === state.activeWfId; });
+      var ni = Math.max(0, Math.min(pool.length - 1, (i < 0 ? 0 : i) + delta));
+      state.activeWfId = pool[ni].wf.id; saveState(); renderBpmn();
+    },
+    setSpacing: function (sp) { state.spacing = sp; saveState(); renderBpmn(); },
+    startBpmnDrag: function (e, wfId, nodeId) {
+      if (connectMode) return;
+      var res = findBpmnNode(wfId, nodeId);
+      if (!res || !res.node) return;
+      pushUndo();
+      drag = { type: "bpmn", node: res.node, sx: e.clientX, sy: e.clientY, ox: res.node.x * spacingMult(), oy: res.node.y * spacingMult() };
+    },
+    startLaneResize: function (e, wfId, laneId) {
+      e.stopPropagation();
+      var entry = state.workflows.find(function (x) { return x.wf.id === wfId; });
+      if (!entry) return;
+      var found = null;
+      entry.wf.pools.forEach(function (p) { p.lanes.forEach(function (l) { if (l.id === laneId) found = l; }); });
+      if (!found) return;
+      pushUndo();
+      drag = { type: "lane", lane: found, sx: e.clientX, sy: e.clientY, oh: found.h || 184 };
+    },
+    inlineRenameBpmn: function (wfId, nodeId) {
+      this.selectBpmnNode(wfId, nodeId);
+      var inp = document.getElementById("insp-bpmn-title");
+      if (inp) { inp.focus(); inp.select(); }
+    },
+    onBpmnClick: function (wfId, nodeId) {
+      if (connectMode) {
+        if (!connectSrc) { connectSrc = nodeId; renderBpmn(); toast("Select target node"); return; }
+        if (connectSrc !== nodeId) {
+          var entry = state.workflows.find(function (x) { return x.wf.id === wfId; });
+          if (entry) {
+            pushUndo();
+            entry.edges.push({ id: uid("ed"), from: connectSrc, to: nodeId, label: "Flow", kind: "seq" });
+            saveState(); toast("Connected");
+          }
+        }
+        connectMode = false; connectSrc = null; renderChrome(); renderBpmn(); return;
+      }
+      this.selectBpmnNode(wfId, nodeId);
+    },
+    selectBpmnNode: function (wfId, nodeId) {
+      selected = { type: "bpmn", id: nodeId };
+      var res = findBpmnNode(wfId, nodeId);
+      if (!res || !res.node) return;
+      var n = res.node;
+      openInspector("Swimlane Node",
+        '<div class="field-group"><label class="field-label">Title</label><input id="insp-bpmn-title" class="field-input" value="' + esc(n.title) + '" oninput="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'title\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Subtitle</label><input class="field-input" value="' + esc(n.sub || "") + '" oninput="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'sub\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Owner / Stakeholder</label><select class="field-select" onchange="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'owner\',this.value)">' + ownerOptionsHtml(n.owner) + '</select></div>' +
+        '<div class="field-group"><label class="field-label">Tool</label><input class="field-input" value="' + esc(n.tool || "") + '" oninput="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'tool\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Pain Point ID</label><input class="field-input" value="' + esc(n.pp || "") + '" oninput="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'pp\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Inputs / Outputs / Rules</label><textarea class="field-textarea" oninput="window._app.updBpmn(\'' + wfId + '\',\'' + nodeId + '\',\'rules\',this.value)">' + esc(n.rules || "") + '</textarea></div>'
+      );
+      renderBpmn();
+    },
+    updBpmn: function (wfId, nodeId, k, v) {
+      var res = findBpmnNode(wfId, nodeId);
+      if (res && res.node) { res.node[k] = v; saveState(); renderBpmn(); }
+    },
+    selectEdge: function (wfId, edgeId) {
+      var entry = state.workflows.find(function (x) { return x.wf.id === wfId; });
+      var e = entry.edges.find(function (x) { return x.id === edgeId; });
+      if (!e) return;
+      openInspector("Connector",
+        '<div class="field-group"><label class="field-label">Label</label><input class="field-input" value="' + esc(e.label || "") + '" oninput="window._app.updEdge(\'' + wfId + '\',\'' + edgeId + '\',\'label\',this.value)"></div>' +
+        '<div class="field-group"><label class="field-label">Kind</label><select class="field-select" onchange="window._app.updEdge(\'' + wfId + '\',\'' + edgeId + '\',\'kind\',this.value)"><option value="seq"' + (e.kind === "seq" ? " selected" : "") + '>Sequence (Solid)</option><option value="msg"' + (e.kind === "msg" ? " selected" : "") + '>Message (Dashed)</option><option value="data"' + (e.kind === "data" ? " selected" : "") + '>Data (Dotted)</option></select></div>'
+      );
+    },
+    updEdge: function (wfId, edgeId, k, v) {
+      var entry = state.workflows.find(function (x) { return x.wf.id === wfId; });
+      var e = entry.edges.find(function (x) { return x.id === edgeId; });
+      if (e) { e[k] = v; saveState(); renderBpmn(); }
+    },
+    addBpmnNode: function () {
+      var entry = state.workflows.find(function (x) { return x.wf.id === state.activeWfId; }) || state.workflows[0];
+      var lane = entry.wf.pools[0].lanes[0];
+      pushUndo();
+      lane.nodes.push({ id: uid("bn"), kind: "task", x: 100 + lane.nodes.length * 40, y: 48, w: 214, h: 84, title: "New Step", owner: "Ops Supervisor", tool: "Manual", sub: "Editable" });
+      saveState(); renderBpmn();
+    },
+    autoLayoutBpmn: function () {
+      pushUndo();
+      var fresh = defaultWorkflows();
+      var idx = state.workflows.findIndex(function (x) { return x.wf.id === state.activeWfId; });
+      if (idx >= 0 && fresh[idx]) state.workflows[idx] = fresh[idx];
+      saveState(); renderBpmn(); toast("Auto-layout applied");
+    },
+    editTracker: function (i, k, v) { state.trackers[i][k] = v.trim(); saveState(); },
+    selectDd: function (id) { state.activeDdId = id; renderDeepDive(); },
+    stepDd: function (delta) {
+      var i = TOBE_DEEP_DIVES.findIndex(function (d) { return d.id === state.activeDdId; });
+      var ni = Math.max(0, Math.min(TOBE_DEEP_DIVES.length - 1, (i < 0 ? 0 : i) + delta));
+      state.activeDdId = TOBE_DEEP_DIVES[ni].id; renderDeepDive();
+    },
+    editMatrix: function (i, k, v) { state.matrix[i][k] = v.trim(); saveState(); },
+    openStorageInfo: function () {
+      openModal("Storage Diagnostics (v9)",
+        '<p>Active key: <code>' + STORAGE_KEY + '</code> (migrates from <code>v8/v7</code>)</p>' +
+        '<p>localStorage: <strong>' + (storageOk ? "Available" : "Memory fallback") + '</strong> · IndexedDB: <strong>' + (idbOk ? "Connected" : "Fallback") + '</strong></p>' +
+        '<p>Snapshots saved: <strong>' + state.snapshots.length + '</strong></p>'
+      );
+    },
+    openSnapshots: function () {
+      var rows = state.snapshots.map(function (s, i) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border-soft);border-radius:7px;">' +
+          '<div><strong>' + esc(s.name) + '</strong><div style="font-size:10px;color:var(--text-muted);">' + esc(s.date) + '</div></div>' +
+          '<button class="btn" onclick="window._app.restoreSnap(' + i + ')">Restore</button></div>';
+      }).join("") || '<p style="color:var(--text-muted);">No snapshots yet.</p>';
+      openModal("Version Snapshots",
+        '<div style="display:flex;gap:6px;"><input class="field-input" id="snap-name" style="flex:1;" placeholder="Snapshot label"><button class="btn btn-primary" onclick="window._app.saveSnap()">Save</button></div>' + rows
+      );
+    },
+    saveSnap: function () {
+      var inp = document.getElementById("snap-name");
+      var name = (inp && inp.value.trim()) || ("Snapshot #" + (state.snapshots.length + 1));
+      var copy = clone(state); copy.snapshots = [];
+      state.snapshots.unshift({ name: name, date: new Date().toLocaleString(), data: copy });
+      saveState(); window._app.openSnapshots(); toast("Snapshot saved");
+    },
+    restoreSnap: function (i) {
+      var s = state.snapshots[i]; if (!s) return;
+      pushUndo(); var snaps = state.snapshots; state = clone(s.data); state.snapshots = snaps;
+      saveState(); window._app.closeModal(); renderActiveView(); toast("Restored " + s.name);
+    },
+    openExport: function () {
+      openModal("Export / Import (JSON / SVG / CSV)",
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button class="btn btn-primary" onclick="window._app.dlFile(\'padcareone_v9.json\',document.getElementById(\'exp-ta\').value,\'application/json\')">Download JSON</button>' +
+          '<button class="btn" onclick="window._app.exportCsv()">Download Trackers CSV</button>' +
+          '<button class="btn" onclick="window._app.exportSvg()">Download SVG</button>' +
+          '<button class="btn" onclick="window._app.importJson()">Import JSON</button>' +
+        '</div>' +
+        '<textarea class="field-textarea" id="exp-ta" style="min-height:240px;font-family:monospace;font-size:10.5px;">' + esc(JSON.stringify(state, null, 2)) + '</textarea>'
+      );
+    },
+    exportCsv: function () {
+      var rows = [["ID", "Stakeholder Sheet", "Process Area", "Owner", "Google Form", "Google Sheet [TBD]", "Notes"]];
+      state.trackers.forEach(function (t) { rows.push([t.id, t.stSheet, t.area, t.owner, t.form, t.sheet, t.notes]); });
+      var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c || "").replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
+      this.dlFile("padcareone_v9_trackers.csv", csv, "text/csv"); toast("CSV exported");
+    },
+    dlFile: function (name, content, type) {
+      var blob = new Blob([content], { type: type || "text/plain" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    },
+    exportSvg: function () {
+      var svg = document.getElementById("bpmn-svg") || document.getElementById("mm-svg");
+      if (!svg) return;
+      this.dlFile("padcareone_v9.svg", svg.outerHTML, "image/svg+xml"); toast("SVG exported");
+    },
+    importJson: function () {
+      try {
+        var next = JSON.parse(document.getElementById("exp-ta").value);
+        pushUndo(); state = Object.assign(createDefaultState(), next); state.version = 9;
+        saveState(); window._app.closeModal(); renderActiveView(); toast("JSON imported");
+      } catch (err) { showError("Invalid JSON: " + err.message); }
+    },
+    resetDefault: function () { pushUndo(); state = createDefaultState(); saveState(); renderActiveView(); toast("Defaults restored"); },
+    closeModal: function () { document.getElementById("modal").classList.remove("open"); }
+  };
+
+  loadPersisted();
+  initIdb(function () { updateSavePill(); });
+  renderActiveView();
+})();
+</script>
+</body>
+</html>
