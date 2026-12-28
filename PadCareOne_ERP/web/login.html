@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6ea">
+  <title>Log in — PadCareOne</title>
+  <link rel="stylesheet" href="/web/static/css/odoo.css">
+  <link rel="stylesheet" href="/web/static/css/components.css">
+  <link rel="stylesheet" href="/web/static/css/padcare-theme.css">
+</head>
+<body class="pc_login_body">
+  <div class="pc_login_page">
+    <div class="pc_login_bg" aria-hidden="true">
+      <span class="pc_blob pc_blob_red"></span>
+      <span class="pc_blob pc_blob_teal"></span>
+      <span class="pc_blob pc_blob_gold"></span>
+      <span class="pc_dots pc_dots_a"></span>
+      <span class="pc_dots pc_dots_b"></span>
+      <svg class="pc_login_leaf pc_login_leaf_left" viewBox="0 0 480 560" fill="none">
+        <path d="M62 498C40 300 126 122 398 54C372 278 256 458 62 498Z" fill="rgba(1,140,120,.08)" stroke="#0F8B76" stroke-width="2.5"/>
+        <path d="M62 498C158 356 262 202 398 54" stroke="#0F8B76" stroke-width="2" opacity=".8"/>
+        <path d="M156 338C204 308 240 274 268 232M226 300C270 292 305 308 326 338" stroke="#0F8B76" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+        <path d="M318 372C360 300 420 260 470 246C456 319 410 370 318 372Z" fill="rgba(1,140,120,.16)" stroke="#0F8B76" stroke-width="2"/>
+        <path d="M96 524C244 486 302 350 326 228" stroke="#D60818" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+        <circle cx="352" cy="186" r="7" fill="#D60818" opacity=".8"/>
+      </svg>
+      <svg class="pc_login_leaf pc_login_leaf_right" viewBox="0 0 440 540" fill="none">
+        <path d="M38 442C132 386 190 258 202 132C210 58 286 28 392 58C310 68 262 108 250 182C232 300 168 410 38 442Z" fill="rgba(214,8,24,.10)" stroke="#D60818" stroke-width="2.5"/>
+        <path d="M38 442C136 402 206 342 252 250" stroke="#D60818" stroke-width="2" opacity=".65"/>
+        <circle cx="306" cy="198" r="64" stroke="#018C78" stroke-width="2" opacity=".35"/>
+        <circle cx="306" cy="198" r="92" stroke="#018C78" stroke-width="1.5" opacity=".22" stroke-dasharray="5 8"/>
+        <path d="M330 152C354 140 382 142 398 154C382 166 354 168 330 158Z" fill="rgba(1,140,120,.22)"/>
+      </svg>
+    </div>
+
+    <div class="pc_login_shell">
+      <div class="pc_login_brand" aria-label="PadCareOne">
+        <img class="pc_login_logo" src="/web/static/img/padcare-logo.png" alt="PadCare">
+        <span class="pc_login_brand_one">One</span>
+      </div>
+
+      <main class="pc_login_card">
+        <span class="pc_login_eyebrow">Workspace sign in</span>
+        <h1>Welcome back</h1>
+        <p class="pc_login_sub">Enter your details to open your PadCareOne workspace.</p>
+
+        <div id="login_error" class="pc_login_error" role="alert"></div>
+        <form id="login_form" autocomplete="on" novalidate>
+          <div class="form_row">
+            <label for="login_user">Username</label>
+            <div class="pc_login_field">
+              <svg class="pc_login_field_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.6"/>
+                <path d="M4.8 20c.8-3.6 3.6-5.6 7.2-5.6s6.4 2 7.2 5.6"/>
+              </svg>
+              <input id="login_user" name="login" type="text" autocomplete="username" placeholder="Your username" aria-label="Username" required autofocus>
+            </div>
+          </div>
+          <div class="form_row">
+            <label for="login_pass">Password</label>
+            <div class="pc_login_field has_toggle">
+              <svg class="pc_login_field_icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="10.5" width="14" height="9.5" rx="2.6"/>
+                <path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/>
+              </svg>
+              <input id="login_pass" name="password" type="password" autocomplete="current-password" placeholder="Your password" aria-label="Password" required>
+              <button type="button" id="login_pw_toggle" class="pc_pw_toggle" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+          <button id="login_btn" type="submit" class="btn btn-primary pc_login_submit">
+            <span class="pc_login_btn_label">Log in</span><span class="pc_arrow" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="pc_login_divider"><span>or pick a demo role</span></div>
+        <div class="pc_demo_users">
+          <div class="pc_demo_head">
+            <h4>Demo accounts</h4>
+            <span class="pc_demo_pw">Password <code>padcare@123</code></span>
+          </div>
+          <div class="pc_demo_grid" id="demo_users">
+            <button type="button" class="pc_demo_chip" data-login="admin"><b>admin</b><span>Administrator · all settings</span></button>
+            <button type="button" class="pc_demo_chip" data-login="onboarding"><b>onboarding</b><span>Meera Joshi · Onboarding Team</span></button>
+            <button type="button" class="pc_demo_chip" data-login="legal"><b>legal</b><span>Arjun Mehta · Legal Team</span></button>
+            <button type="button" class="pc_demo_chip" data-login="cs"><b>cs</b><span>Sneha Kapoor · CS Team</span></button>
+            <button type="button" class="pc_demo_chip" data-login="finance"><b>finance</b><span>Neha Kulkarni · Finance Team</span></button>
+            <button type="button" class="pc_demo_chip" data-login="ceo"><b>ceo</b><span>Rohan Deshmukh · CEO</span></button>
+            <button type="button" class="pc_demo_chip" data-login="technician"><b>technician</b><span>Ashish Waghmore · Field Technician</span></button>
+            <button type="button" class="pc_demo_chip" data-login="supervisor"><b>supervisor</b><span>Priya Nair · Field Supervisor</span></button>
+            <button type="button" class="pc_demo_chip" data-login="ops"><b>ops</b><span>Vikram Patil · Field Operations</span></button>
+            <button type="button" class="pc_demo_chip" data-login="warehouse"><b>warehouse</b><span>Suresh Pawar · Warehouse</span></button>
+          </div>
+          <div class="pc_demo_hint">One click signs you in with that role's own menus and permissions.</div>
+        </div>
+      </main>
+
+      <div class="pc_login_foot">© PadCareOne</div>
+    </div>
+  </div>
+  <script src="/web/static/js/ui.js"></script>
+  <script src="/web/static/js/login.js"></script>
+</body>
+</html>
